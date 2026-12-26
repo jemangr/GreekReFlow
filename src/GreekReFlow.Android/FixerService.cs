@@ -142,8 +142,8 @@ namespace GreekFlow.Droid
         {
             private readonly FixerService _service = null!;
             private bool _active;
-            private int _composing; // how much of the text before the caret the keyboard is still composing
-            private string _before = "";
+            private int _caret;
+            private (int Start, int End)? _replacing; // the selection made for a fix, reported back like any other
 
             public Editor(FixerService service) : base(service) => _service = service;
 
@@ -152,12 +152,13 @@ namespace GreekFlow.Droid
             public override void OnStartInput(EditorInfo attribute, bool restarting)
             {
                 base.OnStartInput(attribute, restarting);
-                _composing = 0;
+                Trace($"start {attribute.PackageName} type {(int)attribute.InputType:x} caret {attribute.InitialSelEnd} restarting {restarting}");
+                _replacing = null;
                 try
                 {
                     _service.Forget();
                     _active = IsForText(attribute.InputType, attribute.PackageName);
-                    if (_active) Look(null);
+                    if (_active && attribute.InitialSelEnd >= 0) Look(attribute.InitialSelEnd);
                 }
                 catch (Exception ex) { _service.Failed(ex); }
             }
@@ -165,6 +166,7 @@ namespace GreekFlow.Droid
             public override void OnFinishInput()
             {
                 base.OnFinishInput();
+                Trace("finish");
                 _active = false;
                 _service.Forget();
             }
@@ -172,54 +174,57 @@ namespace GreekFlow.Droid
             public override void OnUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart, int newSelEnd, int candidatesStart, int candidatesEnd)
             {
                 base.OnUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
-                if (!_active) return;
+                Trace($"selection {newSelStart}-{newSelEnd} composing {candidatesStart}-{candidatesEnd} active {_active}");
+                if (!_active || _replacing == (newSelStart, newSelEnd)) return;
+                _replacing = null;
                 try
                 {
-                    // Text is selected, or the keyboard is composing somewhere else: not plain typing.
-                    if (newSelStart != newSelEnd || (candidatesStart >= 0 && candidatesEnd != newSelEnd))
-                    {
-                        _service.Forget();
-                        return;
-                    }
-                    _composing = candidatesStart >= 0 ? newSelEnd - candidatesStart : 0;
-                    Look(newSelEnd);
+                    if (newSelStart != newSelEnd) _service.Forget(); // text is selected: not plain typing
+                    else Look(newSelEnd);
                 }
                 catch (Exception ex) { _service.Failed(ex); }
             }
 
-            private void Look(int? caret)
+            private void Look(int caret)
             {
                 if (_service._follower == null) return;
                 SurroundingText? around = CurrentInputConnection?.GetSurroundingText(FieldText.Window, FieldText.Window, 0);
+                Trace($"text [{around?.Text}] {around?.SelectionStart}-{around?.SelectionEnd} from {around?.Offset}");
                 if (around?.Text is not string text || around.SelectionStart != around.SelectionEnd || around.SelectionStart < 0)
                 {
                     _service.Forget();
                     return;
                 }
-                FieldText now = new FieldText(text[..around.SelectionStart], text[around.SelectionStart..], Math.Max(around.Offset, 0));
-                // More was typed since: that change is reported next, and what is being composed then is known.
-                if (caret != null && around.Offset >= 0 && now.Caret != caret) return;
-                _before = now.Before;
-                _service.TextChanged(now, Apply);
+                string before = text[..around.SelectionStart];
+                // More was typed since this change: the next one is on its way, and tells where the caret is now.
+                // Not every app says where the text it gives starts, but a short one starts at the start.
+                int offset = around.Offset >= 0 ? around.Offset : before.Length < FieldText.Window ? 0 : caret - before.Length;
+                if (offset + before.Length != caret) return;
+                _caret = caret;
+                _service.TextChanged(new FieldText(before, text[around.SelectionStart..], offset), Apply);
             }
 
+            /// <summary>
+            /// Selects what the fix replaces and types over it. (Not DeleteSurroundingText: that leaves out the word the
+            /// keyboard is still composing, which CommitText then keeps.)
+            /// </summary>
             private void Apply(Fix fix)
             {
                 AccessibilityInputConnection? box = CurrentInputConnection;
                 if (box == null) return;
-                // Text still being composed is replaced as a whole by what is committed; deleting counts from before it.
-                string insert = fix.Insert;
-                int delete = fix.Erase - _composing;
-                if (delete < 0)
+                Trace($"fix -{fix.Erase} [{fix.Insert}]");
+                if (fix.Erase > 0)
                 {
-                    insert = _before[^_composing..^fix.Erase] + insert;
-                    delete = 0;
+                    _replacing = (_caret - fix.Erase, _caret);
+                    box.SetSelection(_caret - fix.Erase, _caret);
                 }
-                if (delete > 0) box.DeleteSurroundingText(delete, 0);
-                box.CommitText(insert, 1, null);
-                _composing = 0;
-                _before = _before[..^fix.Erase] + fix.Insert;
+                box.CommitText(fix.Insert, 1, null);
+                _caret += fix.Insert.Length - fix.Erase;
             }
+
+            /// <summary>For tools/android/e2e.py only: the app people get never logs what is typed.</summary>
+            [System.Diagnostics.Conditional("E2E")]
+            private static void Trace(string what) => Log.Info("GreekReFlowTrace", what);
         }
     }
 }

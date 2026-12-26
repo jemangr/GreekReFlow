@@ -185,6 +185,6 @@ screenshot("8-chrome-typed")
 
 with open(f"{out}/log.txt", "w") as f:
     f.write(adb("logcat", "-d"))
-print(shell("logcat -d -s GreekReFlow AndroidRuntime DOTNET"))
+print(shell("logcat -d -s GreekReFlow DOTNET GreekReFlowTrace"))
 print("Failed:", failed or "none")
 sys.exit(1 if failed else 0)
