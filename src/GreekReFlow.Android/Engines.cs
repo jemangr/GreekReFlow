@@ -46,7 +46,7 @@ namespace GreekFlow.Droid
                     converter.KeepAsTyped(word);
                     Settings.KeepWord(word);
                 };
-                return new GreeklishTyping(processor);
+                return new GreeklishTyping(processor, converter);
             };
         }
 

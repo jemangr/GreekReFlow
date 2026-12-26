@@ -16,6 +16,9 @@ namespace GreekFlow.Core.SoftKeyboard
         /// <summary>Whether a word is being typed.</summary>
         bool IsInWord { get; }
 
+        /// <summary>The word as typed so far is a real word that will be fixed, not a guess.</summary>
+        bool KnowsWord { get; }
+
         /// <summary>On an English keyboard, ; before a letter is the Greek accent key ("kal;hmera").</summary>
         bool SemicolonIsAccent { get; }
 

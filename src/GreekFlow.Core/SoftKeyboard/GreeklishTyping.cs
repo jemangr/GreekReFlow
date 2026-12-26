@@ -11,9 +11,17 @@ namespace GreekFlow.Core.SoftKeyboard
         private bool _foreignWord; // has letters that are not Latin: not Greeklish
         private bool _address;     // name@mail.com, www.site.gr/page: left as typed up to the next space
 
-        public GreeklishTyping(KeystrokeProcessor processor) => _processor = processor;
+        private readonly GreeklishConverter _converter;
+
+        public GreeklishTyping(KeystrokeProcessor processor, GreeklishConverter converter)
+        {
+            _processor = processor;
+            _converter = converter;
+        }
 
         public bool IsInWord => _foreignWord || _processor.CurrentWord.Length > 0;
+
+        public bool KnowsWord => !_foreignWord && _converter.Convert(_processor.CurrentWord) is { Source: not ConversionSource.Transliteration };
 
         public bool SemicolonIsAccent => false;
 

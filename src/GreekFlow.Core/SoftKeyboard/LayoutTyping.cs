@@ -36,6 +36,8 @@ namespace GreekFlow.Core.SoftKeyboard
 
         public bool IsInWord => _fixer.IsInWord;
 
+        public bool KnowsWord => _fixer.IsWordOfOtherLanguage;
+
         public bool SemicolonIsAccent => _language == KeyboardLanguage.English;
 
         public void Reset() => _fixer.Reset();

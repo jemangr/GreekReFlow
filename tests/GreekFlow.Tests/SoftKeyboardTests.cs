@@ -73,7 +73,7 @@ public class SoftKeyboardGreeklishTests : IClassFixture<ConverterFixture>
     public SoftKeyboardGreeklishTests(ConverterFixture fixture) => _fixture = fixture;
 
     private SoftBox Box(string text = "", bool undo = true) =>
-        new SoftBox(new GreeklishTyping(new KeystrokeProcessor(_fixture.Converter) { UndoAndKeepWords = undo }), text);
+        new SoftBox(new GreeklishTyping(new KeystrokeProcessor(_fixture.Converter) { UndoAndKeepWords = undo }, _fixture.Converter), text);
 
     [Theory]
     [InlineData("Kalimera, ti kaneis? ", "Καλημέρα, τι κάνεις? ")]
@@ -95,6 +95,15 @@ public class SoftKeyboardGreeklishTests : IClassFixture<ConverterFixture>
         Assert.Equal("καλημέρα ", Box().Type("kalim").Replace(5, "kalimera ").Text);
         Assert.Equal("Καλημέρα ", Box().Type("kalimera").Replace(8, "Kalimera ").Text);
         Assert.Equal("καλημέρα. Τι ", Box().Type("kalimera ").Replace(1, ". ").Type("Ti ").Text); // double space
+    }
+
+    [Fact]
+    public void AutocorrectionToEnglishIsNotTrusted()
+    {
+        Assert.Equal("τι ", Box().Type("ti").Replace(2, "to ").Text);
+        Assert.Equal("τι κάνεις ", Box().Type("ti").Replace(1, "o ").Type("kaneis ").Text);
+        Assert.Equal("καλημέρα ", Box().Type("kalimrea").Replace(8, "kalimera ").Text); // a real slip, corrected
+        Assert.Equal("the ", Box().Type("teh").Replace(2, "he ").Text);
     }
 
     [Fact]
@@ -168,6 +177,14 @@ public class SoftKeyboardLayoutTests : IClassFixture<LayoutFixture>
     [InlineData("ηελλο\nηελλο\n", "hello\nhello\n")]
     [InlineData("που πως ", "που πως ")]
     public void Letters(string typed, string expected) => Assert.Equal(expected, Box().Type(typed).Text);
+
+    [Fact]
+    public void AutocorrectionIsNotTrusted()
+    {
+        Assert.Equal("καλημέρα στο ", Box().Type("kalhmera").Replace(8, "Kalimera ").Type("sto ").Text);
+        Assert.Equal("hello ", Box().Type("ηελλο").Replace(5, "γέλιο ").Text);
+        Assert.Equal("the ", Box().Type("teh").Replace(2, "he ").Text);
+    }
 
     [Fact]
     public void SwipesAndUndo()

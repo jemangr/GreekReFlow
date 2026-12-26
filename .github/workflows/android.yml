@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [31, 36] # through the screen's content, and as a keyboard does (Android 13 and later)
+        api: [33, 36] # the first one it runs on, and a recent one
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

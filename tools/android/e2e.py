@@ -6,11 +6,13 @@
 Letters are sent as key presses, and then again as taps on the on-screen keyboard's keys, which is what composes words
 the way people's phones do. Screenshots and the log are saved in the results folder.
 """
-import os
+import http.server
 import re
 import subprocess
 import sys
+import threading
 import time
+import urllib.parse
 
 APP = "io.github.jemangr.greekreflow"
 SERVICE = f"{APP}/{APP}.FixerService"
@@ -65,11 +67,12 @@ def clear():
     time.sleep(1)
 
 
-def check(what, expected, wait=0.5):
+def check(what, expected, wait=0.5, seen=None):
     time.sleep(wait)
-    got = box()[2]
-    print(("ok   " if got == expected else "FAIL ") + f"{what}: {got!r}" + ("" if got == expected else f", expected {expected!r}"), flush=True)
-    if got != expected:
+    got = seen[0] if seen else box()[2]
+    same = got.lower() == expected.lower()  # whether the keyboard starts with a capital is its own business
+    print(("ok   " if same else "FAIL ") + f"{what}: {got!r}" + ("" if same else f", expected {expected!r}"), flush=True)
+    if not same:
         failed.append(what)
         screenshot("failed-%d" % len(failed))
 
@@ -90,8 +93,7 @@ def touch(text):
     shell("; ".join("input tap %d %d" % KEYS[c] for c in text))
 
 
-sdk = int(shell("getprop ro.build.version.sdk"))
-print("Android SDK", sdk)
+print("Android SDK", shell("getprop ro.build.version.sdk").strip())
 print(adb("install", "-r", apk).strip())
 shell("settings put secure show_ime_with_hard_keyboard 1")
 shell(f"am start -W -n {APP}/{APP}.MainActivity")
@@ -148,22 +150,38 @@ check("wrong keyboard, on-screen keyboard", "Καλημέρα στο σπίτι 
 
 # A web page in Chrome
 start("Greeklish")
-os.makedirs("/tmp/page", exist_ok=True)
-with open("/tmp/page/index.html", "w") as f:
-    f.write("<meta name=viewport content='width=device-width'><textarea autofocus style='width:95%;height:30vh;font-size:24px'></textarea>")
-server = subprocess.Popen([sys.executable, "-m", "http.server", "8123", "-d", "/tmp/page"], stderr=subprocess.DEVNULL)
+page = ("<meta name=viewport content='width=device-width'><textarea style='width:95%;height:30vh;font-size:24px' "
+        "oninput='fetch(`/typed?`+encodeURIComponent(value))'></textarea>")
+in_page = [""]
+
+
+class Page(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path.startswith("/typed?"):
+            in_page[0] = urllib.parse.unquote(self.path[7:])
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.end_headers()
+        self.wfile.write(page.encode())
+
+    def log_message(self, *_):
+        pass
+
+
+server = http.server.HTTPServer(("127.0.0.1", 8123), Page)
+threading.Thread(target=server.serve_forever, daemon=True).start()
 adb("reverse", "tcp:8123", "tcp:8123")
 shell("am set-debug-app --persistent com.android.chrome")
 shell("echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line")
+shell("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS")
 shell("am start -W -a android.intent.action.VIEW -d http://localhost:8123/ com.android.chrome")
 time.sleep(8)
 screenshot("7-chrome")
 shell("input tap 500 600")
 time.sleep(3)
 touch("kalimera, ti kaneis file")
-time.sleep(2)
+check("in Chrome", "καλημέρα, τι κάνεις φίλε", 2.5, in_page)
 screenshot("8-chrome-typed")
-server.kill()
 
 with open(f"{out}/log.txt", "w") as f:
     f.write(adb("logcat", "-d"))

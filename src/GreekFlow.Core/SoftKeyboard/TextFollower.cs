@@ -101,7 +101,13 @@ namespace GreekFlow.Core.SoftKeyboard
                 else _engine.Reset();
             }
 
-            if (removed > 0)
+            if (removed > 0 && WithoutCorrection(was, text) is string asTyped)
+            {
+                // The engine has the word already: go on after it.
+                work = asTyped;
+                from = was.Length;
+            }
+            else if (removed > 0)
             {
                 // A correction or a suggestion replaced the word being typed, or its end.
                 if (_engine.IsInWord && same >= WordStart(was, was.Length))
@@ -119,6 +125,23 @@ namespace GreekFlow.Core.SoftKeyboard
             if (now.After.Length > 0 && IsWordChar(now.After[0])) { StartOver(); return null; }
 
             return Finish(text, Feed(work, from), now);
+        }
+
+        /// <summary>
+        /// The keyboard finished the word with a "correction" to its own language ("ti" → "to ", "kalhmera" → "Kalimera "),
+        /// though it was right as typed: the text with the word as typed. Null if that is not what happened.
+        /// </summary>
+        private string? WithoutCorrection(string was, string text)
+        {
+            int start = WordStart(was, was.Length);
+            if (start == was.Length || !_engine.IsInWord || CommonPrefix(was, text) < start) return null;
+            int end = start;
+            while (end < text.Length && IsWordChar(text[end])) end++;
+            string typed = was[start..], corrected = text[start..end];
+            if (end == text.Length || end == start) return null; // still being typed
+            // A longer word that starts the same is a suggestion the user picked.
+            if (corrected.StartsWith(typed, StringComparison.OrdinalIgnoreCase) || !_engine.KnowsWord) return null;
+            return text[..start] + typed + text[end..];
         }
 
         /// <summary>

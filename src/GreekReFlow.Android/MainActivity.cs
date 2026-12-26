@@ -120,7 +120,7 @@ namespace GreekFlow.Droid
             Heading(page, L.TipsHeading);
             Card(page).AddView(Label(L.Tips, 14, Ink));
 
-            string version = PackageManager!.GetPackageInfo(PackageName!, (PackageInfoFlags)0)!.VersionName!;
+            string version = PackageManager!.GetPackageInfo(PackageName!, PackageManager.PackageInfoFlags.Of(0L))!.VersionName!;
             TextView about = Label(L.About(version), 12, Muted);
             about.SetPadding(Dp(4), Dp(20), Dp(4), 0);
             page.AddView(about);
@@ -154,12 +154,9 @@ namespace GreekFlow.Droid
             _status.AddView(Spaced(Label(L.SetupWhy, 14, Ink), 8));
             _status.AddView(Spaced(Label(L.SetupStep, 14, Ink), 12));
             _status.AddView(Spaced(Button(L.SetupOpen, () => StartActivity(new Intent(Android.Provider.Settings.ActionAccessibilitySettings)), filled: true), 12));
-            if (OperatingSystem.IsAndroidVersionAtLeast(33))
-            {
-                _status.AddView(Spaced(Label(L.SetupRestricted, 13, Muted), 16));
-                _status.AddView(Spaced(Button(L.SetupAppInfo, () => StartActivity(new Intent(Android.Provider.Settings.ActionApplicationDetailsSettings,
-                    Android.Net.Uri.Parse("package:" + PackageName))), filled: false), 8));
-            }
+            _status.AddView(Spaced(Label(L.SetupRestricted, 13, Muted), 16));
+            _status.AddView(Spaced(Button(L.SetupAppInfo, () => StartActivity(new Intent(Android.Provider.Settings.ActionApplicationDetailsSettings,
+                Android.Net.Uri.Parse("package:" + PackageName))), filled: false), 8));
         }
 
         // ---- The lists ----
@@ -182,12 +179,10 @@ namespace GreekFlow.Droid
         private void PickExcludedApps()
         {
             Intent launcher = new Intent(Intent.ActionMain).AddCategory(Intent.CategoryLauncher)!;
-#pragma warning disable CA1422 // the newer overload needs Android 13
-            List<(string Name, string Package)> apps = PackageManager!.QueryIntentActivities(launcher, (PackageInfoFlags)0)!
+            List<(string Name, string Package)> apps = PackageManager!.QueryIntentActivities(launcher, PackageManager.ResolveInfoFlags.Of(0L))!
                 .Select(app => (Name: app.LoadLabel(PackageManager) ?? "", Package: app.ActivityInfo!.PackageName!))
                 .Where(app => app.Package != PackageName).DistinctBy(app => app.Package)
                 .OrderBy(app => app.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-#pragma warning restore CA1422
             HashSet<string> excluded = new HashSet<string>(Settings.ExcludedApps);
             new AlertDialog.Builder(this).SetTitle(L.ExcludedApps)!
                 .SetMultiChoiceItems(apps.Select(app => app.Name).ToArray(), apps.Select(app => excluded.Contains(app.Package)).ToArray(), (_, e) =>
@@ -223,7 +218,7 @@ namespace GreekFlow.Droid
             TextView heading = Label(text, 12, Muted, bold: true);
             heading.SetPadding(Dp(4), 0, 0, 0);
             page.AddView(Spaced(heading, 20));
-            if (OperatingSystem.IsAndroidVersionAtLeast(28)) heading.AccessibilityHeading = true;
+            heading.AccessibilityHeading = true;
         }
 
         private TextView Label(string text, int size, Color color, bool bold = false)

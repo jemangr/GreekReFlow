@@ -9,7 +9,6 @@ using Android.Views.InputMethods;
 using GreekFlow.Core.SoftKeyboard;
 using InputMethod = Android.AccessibilityServices.InputMethod;
 using Action = System.Action;
-using NodeAction = Android.Views.Accessibility.Action;
 
 // GreekReFlow for Android
 // Copyright (C) 2026 Efstathios Tsasakos and contributors
@@ -19,8 +18,9 @@ namespace GreekFlow.Droid
 {
     /// <summary>
     /// The Android counterpart of the Windows Program.cs. The phone's own keyboard does the typing; this service hears
-    /// of each change of the text, asks the engine (GreekFlow.Core) and carries out the fix. On Android 13 and later it
-    /// edits the box as a keyboard does (<see cref="Editor"/>); before that, through the screen's content.
+    /// of each change of the text, asks the engine (GreekFlow.Core) and carries out the fix, editing the box as a keyboard
+    /// does (<see cref="Editor"/>). That needs Android 13. Before it, a service can only replace the whole text of a box
+    /// through the screen's content, which loses letters while someone types and does nothing on web pages.
     /// Everything runs on the main thread, except loading the dictionaries.
     /// </summary>
     [Service(Name = "io.github.jemangr.greekreflow.FixerService", Label = "GreekReFlow", Exported = true,
@@ -64,6 +64,9 @@ namespace GreekFlow.Droid
         }
 
         public override void OnInterrupt() { }
+
+        /// <summary>None are asked for: the service sees nothing of the screen.</summary>
+        public override void OnAccessibilityEvent(AccessibilityEvent? e) { }
 
         private async void Reload()
         {
@@ -134,13 +137,7 @@ namespace GreekFlow.Droid
             Log.Error(Tag, ex.ToString());
             Forget();
         }
-
-        // ---- Android 13 and later: the box as a keyboard sees it ----
-
-        [System.Runtime.Versioning.SupportedOSPlatform("android33.0")]
         public override InputMethod OnCreateInputMethod() => new Editor(this);
-
-        [System.Runtime.Versioning.SupportedOSPlatform("android33.0")]
         private sealed class Editor : InputMethod
         {
             private readonly FixerService _service = null!;
@@ -223,44 +220,6 @@ namespace GreekFlow.Droid
                 _composing = 0;
                 _before = _before[..^fix.Erase] + fix.Insert;
             }
-        }
-
-        // ---- Android 12 and earlier: the box as part of the screen ----
-
-        private AccessibilityNodeInfo? _box;
-
-        public override void OnAccessibilityEvent(AccessibilityEvent? e)
-        {
-            if (e == null || OperatingSystem.IsAndroidVersionAtLeast(33)) return;
-            try
-            {
-                AccessibilityNodeInfo? box = e.Source;
-                if (box == null || !box.Refresh() || !box.Editable || box.Password || !box.Focused || !IsForText(box.InputType, box.PackageName))
-                {
-                    if (e.EventType == EventTypes.ViewFocused) Forget();
-                    return;
-                }
-                if (_box == null || !_box.Equals(box)) Forget();
-                _box = box;
-                string text = box.ShowingHintText ? "" : box.Text ?? "";
-                int caret = box.TextSelectionStart;
-                if (caret < 0 && text.Length == 0) caret = 0;
-                if (caret < 0 || caret > text.Length || caret != Math.Max(box.TextSelectionEnd, 0)) { Forget(); return; }
-
-                int start = Math.Max(0, caret - FieldText.Window), end = Math.Min(text.Length, caret + FieldText.Window);
-                TextChanged(new FieldText(text[start..caret], text[caret..end], start), fix =>
-                {
-                    int from = caret - fix.Erase;
-                    Bundle change = new Bundle();
-                    change.PutCharSequence(AccessibilityNodeInfo.ActionArgumentSetTextCharsequence, new Java.Lang.String(text[..from] + fix.Insert + text[caret..]));
-                    if (!box.PerformAction(NodeAction.SetText, change)) { Forget(); return; }
-                    Bundle selection = new Bundle();
-                    selection.PutInt(AccessibilityNodeInfo.ActionArgumentSelectionStartInt, from + fix.Insert.Length);
-                    selection.PutInt(AccessibilityNodeInfo.ActionArgumentSelectionEndInt, from + fix.Insert.Length);
-                    box.PerformAction(NodeAction.SetSelection, selection);
-                });
-            }
-            catch (Exception ex) { Failed(ex); }
         }
     }
 }

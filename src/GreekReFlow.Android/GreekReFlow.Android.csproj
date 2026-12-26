@@ -3,7 +3,8 @@
   <!-- The Android app: an accessibility service that fixes words typed with whatever keyboard the phone has. -->
   <PropertyGroup>
     <TargetFramework>net10.0-android</TargetFramework>
-    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <!-- 13: the first where a service can edit text as a keyboard does. -->
+    <SupportedOSPlatformVersion>33</SupportedOSPlatformVersion>
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
