@@ -158,7 +158,7 @@ touch("mera ")
 check("on-screen keyboard, a pause inside a word", "Καλημέρα ", 1)
 clear()
 # A space right when the last word gets fixed for the pause
-for pause in (0.7, 0.8, 0.9, 1.0):
+for pause in (0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0):
     touch("kanei")
     shell("input tap %d %d; sleep %s; input tap %d %d" % (*KEYS["s"], pause, *KEYS[" "]))
     check(f"on-screen keyboard, a space after {pause} s", "κάνεις ", 1.5)
