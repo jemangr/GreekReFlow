@@ -7,14 +7,6 @@ using GreekFlow.Core;
 
 namespace GreekFlow.Droid
 {
-    internal enum Mode
-    {
-        /// <summary>Greeklish typed on the English keyboard becomes Greek.</summary>
-        Greeklish,
-        /// <summary>Words typed with the keyboard on the wrong language are retyped in the right one.</summary>
-        KeyboardFix,
-    }
-
     /// <summary>The user's choices and lists, in the app's own private storage.</summary>
     internal static class Settings
     {
@@ -25,11 +17,14 @@ namespace GreekFlow.Droid
 
         public static bool Enabled { get => Store.GetBoolean("Enabled", true); set => Put("Enabled", value); }
 
-        public static Mode Mode
-        {
-            get => Store.GetBoolean("KeyboardFix", false) ? Mode.KeyboardFix : Mode.Greeklish;
-            set => Put("KeyboardFix", value == Mode.KeyboardFix);
-        }
+        /// <summary>Greeklish typed on the English keyboard becomes Greek.</summary>
+        public static bool Greeklish { get => Store.GetBoolean("Greeklish", true); set => Put("Greeklish", value); }
+
+        /// <summary>
+        /// Words typed with the keyboard on the wrong language are retyped in the right one. Not stored as "KeyboardFix":
+        /// up to 1.3.3.2 that chose it instead of Greeklish, and now both are on unless turned off.
+        /// </summary>
+        public static bool KeyboardFix { get => Store.GetBoolean("WrongKeyboard", true); set => Put("WrongKeyboard", value); }
 
         public static bool FinishOnPause { get => Store.GetBoolean("FinishOnPause", true); set => Put("FinishOnPause", value); }
 

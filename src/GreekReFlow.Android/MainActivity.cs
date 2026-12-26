@@ -91,26 +91,23 @@ namespace GreekFlow.Droid
 
             Heading(page, L.ModeHeading);
             LinearLayout modes = Card(page);
-            RadioButton greeklish = new RadioButton(this), keyboardFix = new RadioButton(this);
-            void Pick(Mode mode)
-            {
-                greeklish.Checked = mode == Mode.Greeklish;
-                keyboardFix.Checked = mode == Mode.KeyboardFix;
-                _try.Hint = mode == Mode.Greeklish ? L.TryHintGreeklish : L.TryHintKeyboard;
-                if (Settings.Mode != mode) Settings.Mode = mode;
-            }
-            Row(modes, L.ModeGreeklish, L.ModeGreeklishDetail, greeklish, () => Pick(Mode.Greeklish));
-            Row(modes, L.ModeKeyboardFix, L.ModeKeyboardFixDetail, keyboardFix, () => Pick(Mode.KeyboardFix));
 #if E2E
-            if (Intent?.GetStringExtra("mode") is string wanted) Pick(Enum.Parse<Mode>(wanted));
+            if (Intent?.GetStringExtra("mode") is string wanted)
+            {
+                Settings.Greeklish = wanted.Contains("Greeklish");
+                Settings.KeyboardFix = wanted.Contains("KeyboardFix");
+            }
             if (Intent?.HasExtra("spelling") == true) Settings.Spelling = Intent.GetBooleanExtra("spelling", false);
 #endif
-            Pick(Settings.Mode);
+            void ShowHint() => _try.Hint = !Settings.KeyboardFix ? L.TryHintGreeklish : !Settings.Greeklish ? L.TryHintKeyboard : L.TryHintBoth;
+            Option(modes, L.ModeGreeklish, L.ModeGreeklishDetail, Settings.Greeklish, on => { Settings.Greeklish = on; ShowHint(); });
+            Option(modes, L.ModeKeyboardFix, L.ModeKeyboardFixDetail, Settings.KeyboardFix, on => { Settings.KeyboardFix = on; ShowHint(); });
+            Option(modes, L.Spelling, L.SpellingDetail, Settings.Spelling, on => Settings.Spelling = on);
+            ShowHint();
 
             Heading(page, L.OptionsHeading);
             LinearLayout options = Card(page);
             Option(options, L.FinishOnPause, L.FinishOnPauseDetail, Settings.FinishOnPause, on => Settings.FinishOnPause = on);
-            Option(options, L.Spelling, L.SpellingDetail, Settings.Spelling, on => Settings.Spelling = on);
             Option(options, L.Undo, L.UndoDetail, Settings.Undo, on => Settings.Undo = on);
             Option(options, L.QuestionMark, L.QuestionMarkDetail, Settings.GreekQuestionMark, on => Settings.GreekQuestionMark = on);
 

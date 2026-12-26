@@ -111,6 +111,17 @@ public class SpellingTests : IClassFixture<SpellingFixture>, IClassFixture<Conve
         return new SoftBox(typing, text);
     }
 
+    private SoftBox Both(string text = "", bool undo = false)
+    {
+        GreeklishConverter converter = _greeklish.Converter;
+        KeystrokeProcessor processor = new KeystrokeProcessor(word => _kept.Contains(word) ? null : converter.Convert(word)) { UndoAndKeepWords = undo };
+        LayoutFixer fixer = new LayoutFixer(_fixture.Lexicon, LayoutTyping.Keyboard) { SwitchKeyboard = false, PasswordBoxesAreKnown = true, UndoAndKeepWords = undo };
+        BothTyping both = new BothTyping(new GreeklishTyping(processor, converter), converter, new LayoutTyping(fixer, _fixture.Accents));
+        SpellingTyping typing = new SpellingTyping(both, _fixture.Corrector);
+        typing.WordKeptAsTyped += word => { _kept.Add(word); fixer.KeepAsTyped(word); };
+        return new SoftBox(typing, text);
+    }
+
     public static TheoryData<string, string> Lines => new TheoryData<string, string>
     {
         { "καλημερα, τι θελεισ; ", "καλημέρα, τι θέλεις; " },
@@ -155,6 +166,18 @@ public class SpellingTests : IClassFixture<SpellingFixture>, IClassFixture<Conve
     public void InKeyboardMode(string typed, string expected) => Assert.Equal(expected, Keyboard().Type(typed).Text);
 
     [Theory, MemberData(nameof(Lines))]
+    public void WithBoth(string typed, string expected)
+    {
+        Assert.Equal(expected, Both().Type(typed).Text);
+        _kept.Clear();
+        Assert.Equal(expected, Both(undo: true).Type(typed).Text);
+    }
+
+    [Theory, MemberData(nameof(Lines))]
+    public void OnItsOwn(string typed, string expected) =>
+        Assert.Equal(expected, new SoftBox(new SpellingTyping(new NoTyping(), _fixture.Corrector)).Type(typed).Text);
+
+    [Theory, MemberData(nameof(Lines))]
     public void WithTheOtherUndoOnToo(string typed, string expected)
     {
         Assert.Equal(expected, Greeklish(undo: true).Type(typed).Text);
@@ -180,14 +203,23 @@ public class SpellingTests : IClassFixture<SpellingFixture>, IClassFixture<Conve
     [InlineData("Kalhemra <", "Kalhemra")]
     [InlineData("kalhemra <, ", "καλημέρα, ")]
     [InlineData("kalimera| mou ", "καλημέρα μου ")]
-    public void GreeklishStillWorks(string typed, string expected) => Assert.Equal(expected, Greeklish().Type(typed).Text);
+    public void GreeklishStillWorks(string typed, string expected)
+    {
+        Assert.Equal(expected, Greeklish().Type(typed).Text);
+        _kept.Clear();
+        Assert.Equal(expected, Both().Type(typed).Text);
+    }
 
     [Theory]
     [InlineData("kalhmera ti kaneiw ", "καλημέρα τι κάνεις ")]
     [InlineData("kalhm;era sto sp;iti ", "καλημέρα στο σπίτι ")]
     [InlineData("καλημερα ηελλο ", "καλημέρα hello ")]
     [InlineData("καληέμρα kalhmera ", "καλημέρα καλημέρα ")]
-    public void KeyboardFixStillWorks(string typed, string expected) => Assert.Equal(expected, Keyboard().Type(typed).Text);
+    public void KeyboardFixStillWorks(string typed, string expected)
+    {
+        Assert.Equal(expected, Keyboard().Type(typed).Text);
+        Assert.Equal(expected, Both().Type(typed).Text);
+    }
 
     [Theory]
     [InlineData("καλημερα", "καλημερα ", "καλημέρα ")] // the accent was put right for the pause

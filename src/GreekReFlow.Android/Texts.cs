@@ -29,8 +29,9 @@ namespace GreekFlow.Droid
         public static string TryHeading => T("ΔΟΚΙΜΑΣΤΕ ΕΔΩ", "TRY IT HERE");
         public static string TryHintGreeklish => T("Γράψτε: kalimera, ti kaneis", "Type: kalimera, ti kaneis");
         public static string TryHintKeyboard => T("Γράψτε: ηελλο ή kalhmera", "Type: ηελλο or kalhmera");
+        public static string TryHintBoth => T("Γράψτε: kalimera, kalhmera ή ηελλο", "Type: kalimera, kalhmera or ηελλο");
 
-        public static string ModeHeading => T("ΤΙ ΚΑΝΕΙ", "WHAT IT DOES");
+        public static string ModeHeading => T("ΤΙ ΔΙΟΡΘΩΝΕΙ", "WHAT IT FIXES");
         public static string ModeGreeklish => T("Greeklish → Ελληνικά", "Greeklish → Greek");
         public static string ModeGreeklishDetail => T("Με αγγλικό πληκτρολόγιο: kalimera → καλημέρα", "On the English keyboard: kalimera → καλημέρα");
         public static string ModeKeyboardFix => T("Διόρθωση γλώσσας πληκτρολογίου", "Fix the keyboard language");
