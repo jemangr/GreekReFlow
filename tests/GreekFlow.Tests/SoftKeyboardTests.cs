@@ -92,6 +92,7 @@ public class SoftKeyboardGreeklishTests : IClassFixture<ConverterFixture>
     [InlineData("kalimera@gmail.com kalimera ", "kalimera@gmail.com καλημέρα ")]
     [InlineData("www.spiti.gr/kalimera spiti ", "www.spiti.gr/kalimera σπίτι ")]
     [InlineData("kalimerr<a ", "καλημέρα ")]
+    [InlineData("κα<<kalimera ", "καλημέρα ")]
     [InlineData("kalimera😀 ", "καλημέρα😀 ")]
     public void Letters(string typed, string expected) => Assert.Equal(expected, Box().Type(typed).Text);
 
@@ -318,6 +319,22 @@ public class SoftKeyboardBothTests : IClassFixture<ConverterFixture>, IClassFixt
         Assert.Equal("καλημέρα ", Box(undo: false).Type("καλημέρα <<α ").Text);
         Assert.Equal("hello there ", Box(undo: false).Type("hello <<o there ").Text);
         Assert.Equal("καλημέρα ", Box("kali").Tap(2).Tap(4).Type("mera ").Text);
+    }
+
+    [Theory]
+    [InlineData("kalimera ")]
+    [InlineData("kalhm;era ti kaneiw ")]
+    [InlineData("ti kaneis;|")]
+    [InlineData("ti kaneis; ")]
+    [InlineData("ti kaneis;esy ")]
+    [InlineData("καλημέρα, τι κάνεις; ")]
+    [InlineData("ηελλο hello, ")]
+    [InlineData("kal;hm")]
+    public void DeletingEverythingStartsAfresh(string typed)
+    {
+        SoftBox box = Box(undo: false).Type(typed);
+        while (box.Text.Length > 0) box.Type("<");
+        Assert.Equal("Θέλω kalimera@site.gr καλημέρα ", box.Type("Uelv kalimera@site.gr kalimera ").Text);
     }
 
     [Fact]

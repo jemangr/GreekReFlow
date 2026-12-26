@@ -210,9 +210,10 @@ namespace GreekFlow.Core.SoftKeyboard
             Fix? greeklish = _greeklish.Backspace(), layout = _layout.Backspace();
             if (inWord)
             {
-                bool accentKeyGone = _word[^1] == ';';
+                char gone = _word[^1];
                 _word.Length--;
-                if (accentKeyGone) Follow(_greeklish, _word.ToString());
+                if (!char.IsAsciiLetterOrDigit(gone)) Follow(_greeklish, _word.ToString());
+                if (_word.Length == 0 && _layout.IsInWord) Follow(_layout, _text.ToString());
                 return null;
             }
 
