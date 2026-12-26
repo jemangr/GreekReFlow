@@ -11,8 +11,12 @@ permissions:
 
 jobs:
   iphone:
-    name: iPhone build and tests
-    runs-on: macos-26
+    name: iPhone build and tests (${{ matrix.mac }})
+    runs-on: ${{ matrix.mac }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-15-intel]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -37,7 +41,7 @@ jobs:
       # To install: open the project in Xcode with your own Apple account (see src/GreekReFlow.iOS/README.md).
       - uses: actions/upload-artifact@v7
         with:
-          name: GreekReFlow-iPhone
+          name: GreekReFlow-iPhone-${{ matrix.mac }}
           path: |
             /tmp/ipa/GreekReFlow-unsigned.ipa
             /tmp/ipa/GreekReFlow-Xcode.zip
@@ -54,5 +58,5 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: tests-iphone
+          name: tests-iphone-${{ matrix.mac }}
           path: /tmp/results/

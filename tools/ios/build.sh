@@ -11,8 +11,10 @@ mkdir -p "$build"
 
 dotnet run -c Release --project tools/ios/words -- "$build"
 
+# The simulator runs on the Mac's own processor.
+simulator=iossimulator-$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)
 frameworks=()
-for rid in ios-arm64 iossimulator-arm64; do
+for rid in ios-arm64 $simulator; do
     dotnet publish $app/Engine -c Release -r $rid -o "$build/$rid"
     framework=$build/$rid/GreekReFlowEngine.framework
     mkdir "$framework"
@@ -32,6 +34,6 @@ for rid in ios-arm64 iossimulator-arm64; do
     frameworks+=(-framework "$framework")
 done
 xcodebuild -create-xcframework "${frameworks[@]}" -output "$build/GreekReFlowEngine.xcframework"
-rm -rf "$build/ios-arm64" "$build/iossimulator-arm64"
+rm -rf "$build/ios-arm64" "$build/$simulator"
 
 (cd $app && xcodegen generate)
