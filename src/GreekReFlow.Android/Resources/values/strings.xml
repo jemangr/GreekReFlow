@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="service_summary">Fixes words typed in the wrong language</string>
+  <string name="service_description">GreekReFlow sees the text you type, in any app and with any keyboard, to turn Greeklish into Greek or fix words typed in the wrong language. It never looks at password boxes. The app has no internet access, so nothing you type can leave the phone, and nothing is stored.</string>
+</resources>

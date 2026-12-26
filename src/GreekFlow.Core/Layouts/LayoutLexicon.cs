@@ -118,7 +118,7 @@ namespace GreekFlow.Core.Layouts
         private const int CommonLoanRank = 10_000;
 
         /// <summary>"post" → "ποστ": what the keys of an English word type on the Greek keyboard.</summary>
-        private static string OnGreekKeys(string english) =>
+        internal static string OnGreekKeys(string english) =>
             new string(english.Select(c => c is >= 'a' and <= 'z' ? GreekKeys[c - 'a'] : c).ToArray());
 
         private const string GreekKeys = "αβψδεφγηιξκλμνοπ;ρστθωςχυζ";
@@ -274,6 +274,8 @@ namespace GreekFlow.Core.Layouts
             "kpi", "ceo", "cfo", "cto", "hr", "pr", "vpn", "sla", "aws", "ooo", "faq", "eta", "fyi", "qa", "ux", "ui",
             "crm", "erp", "seo", "readme", "jira", "webex", "wifi", "backend", "firefox", "linkedin",
         };
+
+        internal static IReadOnlyList<string> Abbreviations => GreekAbbreviations;
 
         /// <summary>Common abbreviations, lowercase: in capitals at work (ΦΠΑ, ΑΦΜ) or written short (κλπ, τηλ).</summary>
         private static readonly string[] GreekAbbreviations =

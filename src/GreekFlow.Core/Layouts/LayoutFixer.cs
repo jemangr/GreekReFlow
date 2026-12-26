@@ -109,8 +109,30 @@ namespace GreekFlow.Core.Layouts
         /// </summary>
         public bool UndoAndKeepWords { get; set; } = true;
 
+        /// <summary>
+        /// The system says which boxes are for passwords (Android does) and they never get here, so the first word in
+        /// a box needs no guard: it is fixed like any other.
+        /// </summary>
+        public bool PasswordBoxesAreKnown { get; set; }
+
         /// <summary>Raised when the user undoes a fix, with the word as typed, so GreekFlow can leave it alone from now on.</summary>
         public event Action<string>? WordKeptAsTyped;
+
+        /// <summary>Whether a word is being typed now (for keyboards that are followed through the text, as on a phone).</summary>
+        public bool IsInWord => _keys.Count > 0;
+
+        /// <summary>Whether the word being typed is, by itself, a word of the other language.</summary>
+        public bool IsWordOfOtherLanguage
+        {
+            get
+            {
+                if (_keys.Count < 2 || _wordInvalid || _keepWord || (Type(_keys, _wordLanguage) is string screen && _keptWords.Contains(screen))) return false;
+                Judgement judged = Judge(_keys);
+                return _wordLanguage == KeyboardLanguage.English
+                    ? judged.Kind == WordKind.Greek || (judged.Kind == WordKind.Ambiguous && judged.Dominance == Dominance.Greek)
+                    : judged.Kind == WordKind.English || (judged.Kind == WordKind.Ambiguous && judged.Dominance == Dominance.English);
+            }
+        }
 
         public void KeepAsTyped(string word)
         {
@@ -195,7 +217,7 @@ namespace GreekFlow.Core.Layouts
             bool lineEnds = boundary.Type == LayoutKeyType.Enter;
 
             // A box just clicked or tabbed into stays "fresh" until a Space: a password has none. Tab moves to the next box.
-            bool fresh = _freshField;
+            bool fresh = _freshField && !PasswordBoxesAreKnown;
             if (boundary.Type == LayoutKeyType.Tab) _freshField = true;
             else if (boundary.Type == LayoutKeyType.Space) _freshField = false;
 
