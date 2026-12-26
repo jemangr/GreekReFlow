@@ -6,6 +6,7 @@
 Letters are sent as key presses, and then again as taps on the on-screen keyboard's keys, which is what composes words
 the way people's phones do. Screenshots and the log are saved in the results folder.
 """
+import os
 import re
 import subprocess
 import sys
@@ -74,7 +75,19 @@ def check(what, expected, wait=0.5):
 
 
 def keys(text):
-    shell("input text '" + text.replace(" ", "%s").replace(";", "\\;") + "'")
+    shell("input text '" + text.replace(" ", "%s")+ "'")
+
+
+# Where Gboard's keys are on the emulator's 1080x2400 screen.
+KEYS = {c: (60 + 107 * i, 1715) for i, c in enumerate("qwertyuiop")}
+KEYS.update({c: (111 + 107 * i, 1870) for i, c in enumerate("asdfghjkl")})
+KEYS.update({c: (219 + 107 * i, 2025) for i, c in enumerate("zxcvbnm")})
+KEYS.update({" ": (590, 2182), ",": (219, 2182), ".": (860, 2182), "<": (993, 2025)})
+
+
+def touch(text):
+    """Taps the keys of the on-screen keyboard, which composes words as people's phones do."""
+    shell("; ".join("input tap %d %d" % KEYS[c] for c in text))
 
 
 sdk = int(shell("getprop ro.build.version.sdk"))
@@ -100,6 +113,24 @@ clear()
 keys("hello email@site.com ")
 check("english and addresses stay", "hello email@site.com ")
 clear()
+# On the on-screen keyboard. It starts with a capital.
+touch("kalimera, ti kaneis ")
+check("greeklish, on-screen keyboard", "Καλημέρα, τι κάνεις ", 1)
+screenshot("5-touch")
+clear()
+touch("kalimera")
+check("on-screen keyboard, last word after a pause", "Καλημέρα", 2)
+screenshot("6-touch-pause")
+touch(" mou")
+check("on-screen keyboard, goes on after a pause", "Καλημέρα μου", 2)
+touch("na<< ")
+check("on-screen keyboard, corrected", "Καλημέρα μου ", 1)
+clear()
+touch("kali")
+time.sleep(2)
+touch("mera ")
+check("on-screen keyboard, a pause inside a word", "Καλημέρα ", 1)
+clear()
 print(shell("dumpsys meminfo " + APP).split("App Summary")[-1][:700])
 
 start("KeyboardFix")
@@ -110,6 +141,29 @@ clear()
 keys("kalhm;era sto sp;iti ")
 check("wrong keyboard, accents typed", "καλημέρα στο σπίτι ")
 screenshot("4-keyboard-fix")
+
+clear()
+touch("kalhmera sto spiti ")
+check("wrong keyboard, on-screen keyboard", "Καλημέρα στο σπίτι ", 1)
+
+# A web page in Chrome
+start("Greeklish")
+os.makedirs("/tmp/page", exist_ok=True)
+with open("/tmp/page/index.html", "w") as f:
+    f.write("<meta name=viewport content='width=device-width'><textarea autofocus style='width:95%;height:30vh;font-size:24px'></textarea>")
+server = subprocess.Popen([sys.executable, "-m", "http.server", "8123", "-d", "/tmp/page"], stderr=subprocess.DEVNULL)
+adb("reverse", "tcp:8123", "tcp:8123")
+shell("am set-debug-app --persistent com.android.chrome")
+shell("echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line")
+shell("am start -W -a android.intent.action.VIEW -d http://localhost:8123/ com.android.chrome")
+time.sleep(8)
+screenshot("7-chrome")
+shell("input tap 500 600")
+time.sleep(3)
+touch("kalimera, ti kaneis file")
+time.sleep(2)
+screenshot("8-chrome-typed")
+server.kill()
 
 with open(f"{out}/log.txt", "w") as f:
     f.write(adb("logcat", "-d"))

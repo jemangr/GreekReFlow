@@ -126,9 +126,11 @@ namespace GreekFlow.Droid
             page.AddView(about);
 
             ScrollView scroll = new ScrollView(this) { FillViewport = true };
-            scroll.SetFitsSystemWindows(true); // clear of the status bar, the navigation bar and the keyboard
             scroll.AddView(page);
-            SetContentView(scroll);
+            FrameLayout window = new FrameLayout(this);
+            window.SetFitsSystemWindows(true); // clear of the status bar, the navigation bar and the keyboard
+            window.AddView(scroll);
+            SetContentView(window);
             // The box takes the focus only when tapped: the keyboard shouldn't cover the page at start.
             page.Focusable = page.FocusableInTouchMode = true;
             page.RequestFocus();
