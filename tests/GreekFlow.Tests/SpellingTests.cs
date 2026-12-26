@@ -157,6 +157,9 @@ public class SpellingTests : IClassFixture<SpellingFixture>, IClassFixture<Conve
     [InlineData("kalhemra <| ti ", "kalhemra τι ")]
     [InlineData("kalhemra <|, ", "καλημέρα, ")]
     [InlineData("kalhemra |<|", "kalhemra")]
+    [InlineData("kalhemra| ", "καλημέρα ")]
+    [InlineData("kalhemra| <", "kalhemra")]
+    [InlineData("kalhemra| < ti ", "kalhemra τι ")]
     [InlineData("kalhemra < ti ", "kalhemra τι ")]
     [InlineData("Euxarsitw ", "Ευχαριστώ ")]
     [InlineData("Kalhemra ", "Καλημέρα ")]
@@ -171,6 +174,14 @@ public class SpellingTests : IClassFixture<SpellingFixture>, IClassFixture<Conve
     [InlineData("καλημερα ηελλο ", "καλημέρα hello ")]
     [InlineData("καληέμρα kalhmera ", "καλημέρα καλημέρα ")]
     public void KeyboardFixStillWorks(string typed, string expected) => Assert.Equal(expected, Keyboard().Type(typed).Text);
+
+    [Theory]
+    [InlineData("καλημερα", "καλημερα ", "καλημέρα ")] // the accent was put right for the pause
+    [InlineData("καλημερα", "καλημερα", "καλημέρα")]
+    [InlineData("kalhemra", "kalhemra ", "καλημέρα ")] // the engine changed it for the pause, the corrector at the space
+    [InlineData("kalhemra", "kalhemra, ", "καλημέρα, ")]
+    public void AWordTheKeyboardWritesAgainIsNotDoubled(string typed, string again, string expected) =>
+        Assert.Equal(expected, Greeklish().Type(typed + "|").Replace(0, again).Text);
 
     [Fact]
     public void AWordPutBackIsRemembered()

@@ -25,6 +25,7 @@ namespace GreekFlow.Core.SoftKeyboard
         private (string Typed, string Corrected, char Boundary)? _undo;   // the last correction, while Backspace can still undo it
         private (string Typed, string Corrected, char Boundary)? _undone; // the one just undone
         private bool _paused;
+        private string? _beforePause;  // the last word as typed, if a pause ended it (the engine may have changed it then)
         private bool _restingOnUndone; // the typing paused right after an undo: the engine wasn't told
 
         /// <summary>The user undid a correction and went on with the word as typed.</summary>
@@ -72,6 +73,7 @@ namespace GreekFlow.Core.SoftKeyboard
             }
 
             string typed = _text.ToString(WordStart(), _text.Length - WordStart());
+            _beforePause = _paused ? typed : null;
             string? keep = null;
             if (_undone is var (undoneTyped, corrected, boundary) && undoneTyped == typed)
             {
@@ -119,7 +121,11 @@ namespace GreekFlow.Core.SoftKeyboard
             _text.Length--;
             string typed = _text.ToString(WordStart(), _text.Length - WordStart());
             if (typed.Length > 0 && !_keptWords.Contains(typed) && !InAddress(' ', ended: false) && Corrected(typed, ' ') is string better)
-                return Replace(typed, better, ' ', undoable: true);
+            {
+                Fix fix = Replace(typed, better, ' ', undoable: true);
+                _undo = (_beforePause ?? typed, better, ' ');
+                return fix;
+            }
             _text.Append(' ');
             return null;
         }
