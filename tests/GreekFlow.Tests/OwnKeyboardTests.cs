@@ -162,6 +162,20 @@ public class OwnKeyboardTests : IClassFixture<ConverterFixture>
     }
 
     [Fact]
+    public void Slow_typing_keeps_the_keyboard_until_the_word_is_over()
+    {
+        OwnBox box = KeyboardFix();
+        foreach (char key in "kalhmera")
+        {
+            box.Type(key + "|");
+            Assert.Null(box.Switched);
+        }
+        box.Type(" ");
+        Assert.Equal("καλημέρα ", box.Text);
+        Assert.Equal(KeyboardLanguage.Greek, box.Switched);
+    }
+
+    [Fact]
     public void Packed_words_convert_the_same()
     {
         string path = Path.GetTempFileName();

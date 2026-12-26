@@ -17,7 +17,8 @@ final class TypingTests: XCTestCase {
             _ = app.buttons["settings"].waitForExistence(timeout: 15)
         }
         XCTAssertTrue(app.buttons["settings"].exists, app.debugDescription)
-        // A test that failed half-way may have left it on Greek letters.
+        // A test that failed half-way may have left it on Greek letters or in the other mode.
+        if !app.buttons["mode"].label.hasPrefix("Greeklish") { app.buttons["mode"].tap() }
         if key("language: ΕΛ").exists { key("language: ΕΛ").tap() }
         sleep(2) // the dictionaries
     }
@@ -36,7 +37,8 @@ final class TypingTests: XCTestCase {
         expect("Καλημέρα, τι κάνεις έχω ένα meeting σήμερα")
 
         // Two spaces.
-        type("  nai ")
+        key("space").doubleTap()
+        type("nai ")
         expect("Καλημέρα, τι κάνεις έχω ένα meeting σήμερα. Ναι ")
     }
 

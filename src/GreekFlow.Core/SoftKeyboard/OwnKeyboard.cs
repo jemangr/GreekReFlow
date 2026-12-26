@@ -49,11 +49,14 @@ namespace GreekFlow.Core.SoftKeyboard
         public KeyEdit Type(char c, string before, string after, bool fast)
         {
             Sync(before, after, fast);
+            // The word goes on after a pause, as it was typed: the keyboard must not change under the fingers.
+            bool inWord = char.IsLetterOrDigit(c);
+            if (inWord) _later = null;
             string typed = _text + c;
             if (_follower.Update(Field(typed, after)) is not Fix fix)
             {
                 _text = typed;
-                return new KeyEdit(0, c.ToString(), char.IsLetterOrDigit(c) ? null : Switch());
+                return new KeyEdit(0, c.ToString(), inWord ? null : Switch());
             }
 
             string result = typed[..^fix.Erase] + fix.Insert;
