@@ -75,6 +75,8 @@ def check(what, expected, wait=0.5, seen=None):
     if not same:
         failed.append(what)
         screenshot("failed-%d" % len(failed))
+        print("     services on:", shell("settings get secure enabled_accessibility_services").strip(),
+              shell("dumpsys accessibility | grep -iE 'bound services|enabled services|crashed'").strip())
 
 
 def keys(text):
@@ -88,9 +90,9 @@ KEYS.update({c: (219 + 107 * i, 2025) for i, c in enumerate("zxcvbnm")})
 KEYS.update({" ": (590, 2182), ",": (219, 2182), ".": (860, 2182), "<": (993, 2025)})
 
 
-def touch(text):
+def touch(text, pause=""):
     """Taps the keys of the on-screen keyboard, which composes words as people's phones do."""
-    shell("; ".join("input tap %d %d" % KEYS[c] for c in text))
+    shell("; ".join("input tap %d %d%s" % (*KEYS[c], pause) for c in text))
 
 
 print("Android SDK", shell("getprop ro.build.version.sdk").strip())
@@ -179,12 +181,13 @@ time.sleep(8)
 screenshot("7-chrome")
 shell("input tap 500 600")
 time.sleep(3)
-touch("kalimera, ti kaneis file")
+touch("kalimera, ti kaneis file", "; sleep 0.15")  # Chrome is slow on the emulator
 check("in Chrome", "καλημέρα, τι κάνεις φίλε", 2.5, in_page)
 screenshot("8-chrome-typed")
 
 with open(f"{out}/log.txt", "w") as f:
     f.write(adb("logcat", "-d"))
+print(shell("logcat -d | grep -E 'AccessibilityM|AccessibilityS|AccessibilityU|FixerService|lowmemory|Killing|greekreflow|UiAutomation' | grep -v Trace | tail -120"))
 print(shell("logcat -d -s GreekReFlow DOTNET GreekReFlowTrace"))
 print("Failed:", failed or "none")
 sys.exit(1 if failed else 0)

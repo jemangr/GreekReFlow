@@ -47,6 +47,7 @@ namespace GreekFlow.Droid
         protected override void OnServiceConnected()
         {
             base.OnServiceConnected();
+            Log.Info(Tag, "On");
             Settings.Changed += Reload;
             IsRunning = true;
             RunningChanged?.Invoke();
@@ -55,6 +56,7 @@ namespace GreekFlow.Droid
 
         public override bool OnUnbind(Intent? intent)
         {
+            Log.Info(Tag, "Off");
             Settings.Changed -= Reload;
             _handler.RemoveCallbacksAndMessages(null);
             _follower = null;
@@ -143,6 +145,7 @@ namespace GreekFlow.Droid
             private readonly FixerService _service = null!;
             private bool _active;
             private int _caret;
+            private string _before = "";
             private (int Start, int End)? _replacing; // the selection made for a fix, reported back like any other
 
             public Editor(FixerService service) : base(service) => _service = service;
@@ -201,6 +204,7 @@ namespace GreekFlow.Droid
                 int offset = around.Offset >= 0 ? around.Offset : before.Length < FieldText.Window ? 0 : caret - before.Length;
                 if (offset + before.Length != caret) return;
                 _caret = caret;
+                _before = before;
                 _service.TextChanged(new FieldText(before, text[around.SelectionStart..], offset), Apply);
             }
 
@@ -212,14 +216,27 @@ namespace GreekFlow.Droid
             {
                 AccessibilityInputConnection? box = CurrentInputConnection;
                 if (box == null) return;
-                Trace($"fix -{fix.Erase} [{fix.Insert}]");
-                if (fix.Erase > 0)
+                // Letters typed since the text was read stay after the fix. Anything else changed: leave it alone.
+                SurroundingText? around = box.GetSurroundingText(FieldText.Window, 0, 0);
+                string? now = around?.SelectionStart == around?.SelectionEnd ? around?.Text?[..around.SelectionStart] : null;
+                string replaced = _before[^Math.Min(fix.Erase + 20, _before.Length)..];
+                int at = now?.LastIndexOf(replaced, StringComparison.Ordinal) ?? -1;
+                if (at < 0 || now!.Length - at - replaced.Length > 20)
                 {
-                    _replacing = (_caret - fix.Erase, _caret);
-                    box.SetSelection(_caret - fix.Erase, _caret);
+                    _service.Forget();
+                    return;
                 }
-                box.CommitText(fix.Insert, 1, null);
+                string typedSince = now[(at + replaced.Length)..];
+                Trace($"fix -{fix.Erase} [{fix.Insert}] then [{typedSince}]");
+                int start = _caret - fix.Erase, end = _caret + typedSince.Length;
+                if (end > start)
+                {
+                    _replacing = (start, end);
+                    box.SetSelection(start, end);
+                }
+                box.CommitText(fix.Insert + typedSince, 1, null);
                 _caret += fix.Insert.Length - fix.Erase;
+                _before = _before[..^fix.Erase] + fix.Insert;
             }
 
             /// <summary>For tools/android/e2e.py only: the app people get never logs what is typed.</summary>

@@ -32,6 +32,7 @@ namespace GreekFlow.Droid
         private static Func<ITypingEngine> LoadGreeklish()
         {
             GreeklishConverter converter = GreeklishConverter.LoadEmbedded();
+            WarmUp(new GreeklishTyping(new KeystrokeProcessor(converter), converter));
             ReleaseLoadingMemory();
             return () =>
             {
@@ -54,6 +55,7 @@ namespace GreekFlow.Droid
         {
             LayoutLexicon lexicon = LayoutLexicon.LoadEmbedded();
             AccentRestorer accents = AccentRestorer.LoadEmbedded();
+            WarmUp(new LayoutTyping(new LayoutFixer(lexicon, LayoutTyping.Keyboard), accents));
             ReleaseLoadingMemory();
             return () =>
             {
@@ -67,6 +69,12 @@ namespace GreekFlow.Droid
                 fixer.WordKeptAsTyped += Settings.KeepWord;
                 return new LayoutTyping(fixer, accents);
             };
+        }
+
+        /// <summary>The first words take longest, while the code is prepared: get that over with before the user types.</summary>
+        private static void WarmUp(ITypingEngine engine)
+        {
+            for (int i = 0; i < 3; i++) TextFollower.Convert(engine, "Kalimera, ti kaneis; kalhmera file, ηελλο hello Efxaristw! ");
         }
 
         /// <summary>Loading leaves a lot of garbage behind: hand it back to the system.</summary>
