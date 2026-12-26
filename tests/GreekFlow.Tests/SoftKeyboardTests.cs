@@ -76,6 +76,14 @@ public class SoftKeyboardGreeklishTests : IClassFixture<ConverterFixture>
         new SoftBox(new GreeklishTyping(new KeystrokeProcessor(_fixture.Converter) { UndoAndKeepWords = undo }, _fixture.Converter), text);
 
     [Theory]
+    [InlineData("kaneis", "kaneis ", "κάνεις ")] // a space as the last word was being fixed for the pause
+    [InlineData("kaneis", "kaneis, ", "κάνεις, ")]
+    [InlineData("kaneis", "kaneis", "κάνεις")]
+    [InlineData("kali", "kalim", "kalim")]       // or the word goes on
+    public void AWordTheKeyboardWritesAgainIsNotDoubled(string typed, string again, string expected) =>
+        Assert.Equal(expected, Box().Type(typed + "|").Replace(0, again).Text);
+
+    [Theory]
     [InlineData("Kalimera, ti kaneis? ", "Καλημέρα, τι κάνεις? ")]
     [InlineData("s'agapw ", "σ'αγαπώ ")]
     [InlineData("kalimera\nkalimera\n", "καλημέρα\nκαλημέρα\n")]
@@ -214,6 +222,10 @@ public class SoftKeyboardLayoutTests : IClassFixture<LayoutFixture>
     [InlineData("kalhmera kosmos", "καλημέρα κόσμος")]
     [InlineData("k;aneiw!", "κάνεις!")]
     public void SelectedTextSwaps(string text, string expected) => Assert.Equal(expected, LayoutTyping.Swap(text, Accents));
+
+    [Fact]
+    public void ALayoutWordTheKeyboardWritesAgainIsNotDoubled() =>
+        Assert.Equal("καλημέρα στο ", Box().Type("kalhmera sto|").Replace(0, "sto ").Text);
 
     [Fact]
     public void SelectedTextIsConvertedWhole() => Assert.Equal("Καλημέρα, στείλε μου το link", TextFollower.Convert(

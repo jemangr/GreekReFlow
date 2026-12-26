@@ -150,9 +150,6 @@ namespace GreekFlow.Droid
             private (int Start, string Typed, string Fixed)? _held;    // a fix that waits for the next word to end
             private readonly List<(int Start, int End)> _replacing = []; // selections made for fixes, reported back like any other
 
-            // The last word, when it was fixed as the keyboard still held it: where it is, how it was typed and how it is now.
-            private (int Start, string Typed, string Fixed)? _unfinished;
-
             public Editor(FixerService service) : base(service) => _service = service;
 
             public Editor(IntPtr handle, JniHandleOwnership transfer) : base(handle, transfer) { }
@@ -163,7 +160,6 @@ namespace GreekFlow.Droid
                 Trace($"start {attribute.PackageName} type {(int)attribute.InputType:x} caret {attribute.InitialSelEnd} restarting {restarting}");
                 _replacing.Clear();
                 _held = null;
-                _unfinished = null;
                 try
                 {
                     _service.Forget();
@@ -218,20 +214,12 @@ namespace GreekFlow.Droid
                         _wanted = before[..at] + done + before[(at + typed.Length)..];
                     else Forget();
                 }
-                else if (_unfinished is var (from, word, now) && offset <= from && from - offset <= before.Length && !before.AsSpan(from - offset).SequenceEqual(now))
-                {
-                    // The keyboard wrote its word before it heard of the fix, and so wrote it again: "κάνειςkaneis ".
-                    int again = from - offset + now.Length;
-                    if (before.AsSpan(from - offset).StartsWith(now + word)) _wanted = before.Remove(again, word.Length);
-                    _unfinished = null;
-                }
                 _service.TextChanged(new FieldText(_wanted, text[around.SelectionStart..], offset), Apply);
             }
 
             private void Forget()
             {
                 _held = null;
-                _unfinished = null;
                 _wanted = _before;
                 _service.Forget();
             }
@@ -272,10 +260,6 @@ namespace GreekFlow.Droid
                 }
                 Trace($"fix [{typed}] [{done}] then [{since}]");
                 Replace(box, _caret - typed.Length, _caret + since.Length, done + since, around!.Text![caret..]);
-                int word = _before.Length;
-                while (word > 0 && char.IsLetterOrDigit(_before[word - 1])) word--;
-                _unfinished = since.Length == 0 && same >= word && _before.Length - word > 1
-                    ? (_caret - _before.Length + word, _before[word..], _wanted[word..]) : null;
                 _caret += done.Length - typed.Length;
                 _before = _wanted;
             }

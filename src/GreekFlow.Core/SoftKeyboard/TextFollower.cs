@@ -108,6 +108,17 @@ namespace GreekFlow.Core.SoftKeyboard
                 _early = null;
                 if (removed == 0 && was.EndsWith(shown, StringComparison.Ordinal))
                 {
+                    if (typed.Length > 1 && added.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // The keyboard finished its word before it heard of the fix, and so wrote it again: "κάνειςkaneis ".
+                        added = added[typed.Length..];
+                        work = was + added;
+                        if (added.Length == 0)
+                        {
+                            _early = (typed, shown);
+                            return Finish(text, was, now);
+                        }
+                    }
                     if (IsWordChar(added[0]))
                     {
                         // The word goes on after all: back to what was typed.
