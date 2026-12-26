@@ -157,6 +157,12 @@ if not box()[2]:  # after a lot of deleting, a slow emulator's keyboard may miss
 touch("mera ")
 check("on-screen keyboard, a pause inside a word", "Καλημέρα ", 1)
 clear()
+# A space right when the last word gets fixed for the pause
+for pause in (0.7, 0.8, 0.9, 1.0):
+    touch("kanei")
+    shell("input tap %d %d; sleep %s; input tap %d %d" % (*KEYS["s"], pause, *KEYS[" "]))
+    check(f"on-screen keyboard, a space after {pause} s", "κάνεις ", 1.5)
+    clear()
 print(shell("dumpsys meminfo " + APP).split("App Summary")[-1][:700])
 
 start("KeyboardFix")
@@ -214,7 +220,6 @@ screenshot("8-chrome-typed")
 
 with open(f"{out}/log.txt", "w") as f:
     f.write(adb("logcat", "-d"))
-if failed:
-    print(shell("logcat -d -s GreekReFlow DOTNET GreekReFlowTrace AndroidRuntime"))
+print(shell("logcat -d -s GreekReFlow DOTNET GreekReFlowTrace"))
 print("Failed:", failed or "none")
 sys.exit(1 if failed else 0)
