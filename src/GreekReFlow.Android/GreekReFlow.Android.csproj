@@ -25,6 +25,11 @@
     <RuntimeIdentifiers Condition="'$(Emulator)' == 'true'">android-x64</RuntimeIdentifiers>
   </PropertyGroup>
 
+  <!-- tools/android/e2e.py reads the app's own try-it box from the log. Never in the app people get. -->
+  <PropertyGroup Condition="'$(Emulator)' == 'true'">
+    <DefineConstants>$(DefineConstants);E2E</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="../GreekFlow.Core/GreekFlow.Core.csproj" />
   </ItemGroup>

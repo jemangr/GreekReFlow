@@ -77,6 +77,17 @@ namespace GreekFlow.Droid
             _try.SetMinLines(2);
             _try.Gravity = GravityFlags.Top;
             tryCard.AddView(_try);
+#if E2E
+            EditText box = _try;
+            void Tell()
+            {
+                int[] at = new int[2];
+                box.GetLocationOnScreen(at);
+                Log.Info("GreekReFlowE2E", $"BOX {at[0] + box.Width / 2} {at[1] + box.Height / 2} [{box.Text!.Replace("\n", "\\n")}]");
+            }
+            box.AfterTextChanged += (_, _) => Tell();
+            box.ViewTreeObserver!.GlobalLayout += (_, _) => Tell();
+#endif
 
             Heading(page, L.ModeHeading);
             LinearLayout modes = Card(page);
@@ -90,6 +101,9 @@ namespace GreekFlow.Droid
             }
             Row(modes, L.ModeGreeklish, L.ModeGreeklishDetail, greeklish, () => Pick(Mode.Greeklish));
             Row(modes, L.ModeKeyboardFix, L.ModeKeyboardFixDetail, keyboardFix, () => Pick(Mode.KeyboardFix));
+#if E2E
+            if (Intent?.GetStringExtra("mode") is string wanted) Pick(Enum.Parse<Mode>(wanted));
+#endif
             Pick(Settings.Mode);
 
             Heading(page, L.OptionsHeading);
