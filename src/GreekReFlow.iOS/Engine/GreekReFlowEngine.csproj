@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The shared engine as a native library with C functions, for the iPhone keyboard (which is written in Swift). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>GreekFlow.iOS</RootNamespace>
+    <AssemblyName>GreekReFlowEngine</AssemblyName>
+    <PublishAot>true</PublishAot>
+    <PublishAotUsingRuntimePack Condition="$(RuntimeIdentifier.StartsWith('ios'))">true</PublishAotUsingRuntimePack>
+    <NativeLib>Shared</NativeLib>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <StackTraceSupport>false</StackTraceSupport>
+    <!-- The system ends a keyboard that takes too much memory: keep the heap small. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+    <!-- 64 MB. Mostly so that the runtime reserves little address space, of which a keyboard has less than an app. -->
+    <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="67108864" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../GreekFlow.Core/GreekFlow.Core.csproj" AdditionalProperties="PackedWords=true" />
+  </ItemGroup>
+
+</Project>

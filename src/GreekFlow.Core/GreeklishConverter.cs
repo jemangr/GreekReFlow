@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text;
+using GreekFlow.Core.Layouts;
 
 // GreekFlow - Real-time Greeklish-to-Greek typing assistant
 // Copyright (C) 2026 Efstathios Tsasakos
@@ -55,14 +56,14 @@ namespace GreekFlow.Core
         private const int SlangMinimumCount = 100;
 
         // Phonetic key → words that sound like that.
-        private PhoneticIndex _greek = null!;
-        private PhoneticIndex _names = null!;
-        private PhoneticIndex _capitalizedOnly = null!;
-        private readonly Dictionary<string, int> _frequency = new Dictionary<string, int>();
+        private IPhoneticIndex _greek = null!;
+        private IPhoneticIndex _names = null!;
+        private IPhoneticIndex _capitalizedOnly = null!;
+        private readonly CompactWordMap _frequency = new CompactWordMap();
         // Greek word → position in the frequency list (0 = most common).
-        private readonly Dictionary<string, int> _greekRank = new Dictionary<string, int>();
-        // English word → line in en.txt, which is ordered by frequency (0 = most common).
-        private readonly Dictionary<string, int> _englishRank = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        private readonly CompactWordMap _greekRank = new CompactWordMap();
+        // English word in lower case → line in en.txt, which is ordered by frequency (0 = most common).
+        private readonly CompactWordMap _englishRank = new CompactWordMap();
 
         // English words that WordLists.FalseEnglish turns into Greek anyway.
         private readonly HashSet<string> _forcedFromEnglish = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -95,13 +96,36 @@ namespace GreekFlow.Core
         /// <summary>Loads the dictionaries embedded in this assembly.</summary>
         public static GreeklishConverter LoadEmbedded()
         {
+#if PACKED_WORDS
+            throw new NotSupportedException("Built without the Greek word list: use LoadPacked.");
+#else
             Assembly assembly = typeof(GreeklishConverter).Assembly;
             using TextReader greek = OpenResource(assembly, "GreekFlow.Core.el.txt");
             using TextReader frequencies = OpenResource(assembly, "GreekFlow.Core.el_freq.txt");
             using TextReader english = OpenResource(assembly, "GreekFlow.Core.en.txt");
             using TextReader names = OpenResource(assembly, "GreekFlow.Core.names.txt");
             return Load(greek, frequencies, english, names);
+#endif
         }
+
+        /// <summary>
+        /// Loads the embedded lists, but reads the big Greek one from a file made by <see cref="PackedWords"/>, which stays
+        /// on disk: for an iPhone keyboard, which the system ends if it takes more than a few dozen MB.
+        /// </summary>
+        public static GreeklishConverter LoadPacked(string path)
+        {
+            Assembly assembly = typeof(GreeklishConverter).Assembly;
+            using TextReader frequencies = OpenResource(assembly, "GreekFlow.Core.el_freq.txt");
+            using TextReader english = OpenResource(assembly, "GreekFlow.Core.en.txt");
+            using TextReader names = OpenResource(assembly, "GreekFlow.Core.names.txt");
+            GreeklishConverter converter = new GreeklishConverter();
+            converter.LoadCommonLists(frequencies, english, names);
+            (converter._greek, converter._capitalizedOnly) = PackedWords.Open(path);
+            return converter;
+        }
+
+        /// <summary>The two indexes that <see cref="PackedWords"/> stores.</summary>
+        internal (IPhoneticIndex Greek, IPhoneticIndex CapitalizedOnly) Indexes => (_greek, _capitalizedOnly);
 
         /// <param name="greekWords">One word per line (anything after a '/' is ignored).</param>
         /// <param name="greekFrequencies">"word count" per line.</param>
@@ -110,46 +134,16 @@ namespace GreekFlow.Core
         public static GreeklishConverter Load(TextReader greekWords, TextReader greekFrequencies, TextReader englishWords, TextReader names)
         {
             GreeklishConverter converter = new GreeklishConverter();
-
-            string? line;
-            int englishLine = 0;
-            while ((line = englishWords.ReadLine()) != null)
-            {
-                string word = line.Trim().TrimStart('\uFEFF');
-                if (word.Length > 1 || word.Equals("a", StringComparison.OrdinalIgnoreCase) || word.Equals("i", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (WordLists.FalseEnglish.Contains(word)) converter._forcedFromEnglish.Add(word);
-                    else converter._englishRank.TryAdd(word, englishLine);
-                }
-                englishLine++;
-            }
-
-            // Tech and chat words count as the most common English words, so they always stay as typed.
-            foreach (string word in WordLists.ExtraEnglish)
-                converter._englishRank[word] = 0;
-
-            while ((line = greekFrequencies.ReadLine()) != null)
-            {
-                string[] parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length == 2 && int.TryParse(parts[1], out int count) && converter._frequency.TryAdd(parts[0], count))
-                    converter._greekRank[parts[0]] = converter._greekRank.Count;
-            }
+            converter.LoadCommonLists(greekFrequencies, englishWords, names);
 
             // Among words that sound the same, earlier ones win ties, so the core words go first.
             List<string> greek = new List<string>(850_000);
             List<string> capitalizedOnly = new List<string>();
-            foreach (string coreWord in WordLists.CoreGreekWords)
-            {
-                greek.Add(coreWord);
-                converter._frequency[coreWord] = Math.Max(converter._frequency.GetValueOrDefault(coreWord), CoreWordMinimumCount);
-            }
-            // Swear words and slang: in the dictionary even if el.txt lacks them, at their own frequency if it has one.
-            foreach (string slang in WordLists.SlangGreek)
-            {
-                greek.Add(slang);
-                converter._frequency.TryAdd(slang, SlangMinimumCount);
-            }
+            greek.AddRange(WordLists.CoreGreekWords);
+            // Swear words and slang: in the dictionary even if el.txt lacks them.
+            greek.AddRange(WordLists.SlangGreek);
 
+            string? line;
             while ((line = greekWords.ReadLine()) != null)
             {
                 int slash = line.IndexOf('/');
@@ -160,7 +154,7 @@ namespace GreekFlow.Core
                     // Days, months and places are only listed capitalized ("Σάββατο", "Αθήνα").
                     // The common ones are kept, in lowercase, for words nothing else matches.
                     string lower = word.ToLowerInvariant();
-                    if (converter._frequency.ContainsKey(lower)) capitalizedOnly.Add(lower);
+                    if (converter._frequency.Contains(lower)) capitalizedOnly.Add(lower);
                     continue;
                 }
                 greek.Add(word);
@@ -169,6 +163,43 @@ namespace GreekFlow.Core
             // Only where no ordinary word sounds the same: "xari" stays χάρη, not Χάρι (Harry).
             converter._capitalizedOnly = PhoneticIndex.Build(
                 capitalizedOnly.Where(w => !converter._greek.ContainsKey(GreekText.ToPhoneticKey(w))).ToList());
+            return converter;
+        }
+
+        /// <summary>Everything but the big Greek list: how common words are, the English words and the names.</summary>
+        private void LoadCommonLists(TextReader frequencies, TextReader englishWords, TextReader names)
+        {
+            string? line;
+            int englishLine = 0;
+            while ((line = englishWords.ReadLine()) != null)
+            {
+                string word = line.Trim().TrimStart('\uFEFF');
+                if (word.Length > 1 || word.Equals("a", StringComparison.OrdinalIgnoreCase) || word.Equals("i", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (WordLists.FalseEnglish.Contains(word)) _forcedFromEnglish.Add(word);
+                    else _englishRank.TryAdd(word.ToLowerInvariant(), englishLine);
+                }
+                englishLine++;
+            }
+
+            // Tech and chat words count as the most common English words, so they always stay as typed.
+            foreach (string word in WordLists.ExtraEnglish)
+                _englishRank.Set(word, 0);
+
+            while ((line = frequencies.ReadLine()) != null)
+            {
+                string[] parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length == 2 && int.TryParse(parts[1], out int count) && _frequency.TryAdd(parts[0], count))
+                    _greekRank.TryAdd(parts[0], _greekRank.Count);
+            }
+
+            foreach (string coreWord in WordLists.CoreGreekWords)
+                _frequency.Set(coreWord, Math.Max(_frequency.GetValueOrDefault(coreWord), CoreWordMinimumCount));
+            // Swear words and slang: at their own frequency if the list has one.
+            foreach (string slang in WordLists.SlangGreek) _frequency.TryAdd(slang, SlangMinimumCount);
+            _frequency.TrimExcess();
+            _greekRank.TrimExcess();
+            _englishRank.TrimExcess();
 
             List<string> nameList = new List<string>();
             while ((line = names.ReadLine()) != null)
@@ -176,9 +207,7 @@ namespace GreekFlow.Core
                 string name = line.Trim().TrimStart('\uFEFF');
                 if (name.Length > 0) nameList.Add(name);
             }
-            converter._names = PhoneticIndex.Build(nameList);
-
-            return converter;
+            _names = PhoneticIndex.Build(nameList);
         }
 
         /// <summary>
@@ -213,7 +242,7 @@ namespace GreekFlow.Core
                 // A common English word ("Baby") must spell the name exactly ("Maria" → Μαρία) to become one;
                 // rare ones ("Giorgos" is in the subtitle list too) don't stop a near match.
                 if (name != null && (name.Value.Distance == 0
-                    || !_englishRank.TryGetValue(typed, out int englishRank) || englishRank >= CommonEnglishRank))
+                    || !_englishRank.TryGetValue(typed.ToLowerInvariant(), out int englishRank) || englishRank >= CommonEnglishRank))
                     return new Conversion(GreekText.ApplyCasing(typed, name.Value.Word), ConversionSource.Name);
             }
 
@@ -242,7 +271,7 @@ namespace GreekFlow.Core
         /// </summary>
         private bool IsEnglish(string typed, Match? greek)
         {
-            if (!_englishRank.TryGetValue(typed, out int englishRank)) return false;
+            if (!_englishRank.TryGetValue(typed.ToLowerInvariant(), out int englishRank)) return false;
             if (WordLists.IsCommonGreekShortWord(typed)) return false;
             return greek is not Match match || !IsMuchMoreCommonInGreek(typed, englishRank, match);
         }
@@ -261,7 +290,7 @@ namespace GreekFlow.Core
         internal (Match? Greek, int? EnglishRank) Inspect(string typed)
         {
             Match? greek = BestMatch(CandidateGenerator.Generate(typed.ToLowerInvariant()), _greek);
-            return (greek, _englishRank.TryGetValue(typed, out int rank) ? rank : null);
+            return (greek, _englishRank.TryGetValue(typed.ToLowerInvariant(), out int rank) ? rank : null);
         }
 
         internal int? GreekRank(string word) => _greekRank.TryGetValue(word, out int rank) ? rank : null;
@@ -274,7 +303,7 @@ namespace GreekFlow.Core
         /// <summary>True for a word of the main dictionary, as opposed to a name or a capitalized-only word.</summary>
         internal bool IsDictionaryWord(string word) => _greek.WordsFor(GreekText.ToPhoneticKey(word)).Contains(word);
 
-        private Match? BestMatch(List<Candidate> candidates, PhoneticIndex words)
+        private Match? BestMatch(List<Candidate> candidates, IPhoneticIndex words)
         {
             // For each phonetic key, the candidate spellings that produce it.
             Dictionary<string, List<Candidate>> byKey = new Dictionary<string, List<Candidate>>();

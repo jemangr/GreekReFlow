@@ -3,3 +3,5 @@ obj/
 .vs/
 TestResults/
 *.user
+src/GreekReFlow.iOS/build/
+src/GreekReFlow.iOS/*.xcodeproj/

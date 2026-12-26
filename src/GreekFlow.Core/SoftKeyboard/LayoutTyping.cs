@@ -38,6 +38,12 @@ namespace GreekFlow.Core.SoftKeyboard
 
         public bool KnowsWord => _fixer.IsWordOfOtherLanguage;
 
+        /// <summary>
+        /// The language the keyboard should go to after the last fix, for a keyboard of our own (the fixer's
+        /// <see cref="LayoutFixer.SwitchKeyboard"/>). Whoever acts on it sets it back to null.
+        /// </summary>
+        public KeyboardLanguage? SwitchTo { get; set; }
+
         public bool SemicolonIsAccent => _language == KeyboardLanguage.English;
 
         public void Reset() => _fixer.Reset();
@@ -64,6 +70,7 @@ namespace GreekFlow.Core.SoftKeyboard
             }
 
             if (!action.Swallow) return null;
+            SwitchTo = action.SwitchTo ?? SwitchTo;
             string text = _accents?.Restore(action.Text) ?? action.Text;
             string insert = text.Replace(UnknownText, c) + (action.ReplayKey ? c : "") + (action.PressEnter ? "\n" : "");
             return new Fix(action.Backspaces + 1, insert);
@@ -72,6 +79,7 @@ namespace GreekFlow.Core.SoftKeyboard
         public Fix? Backspace()
         {
             LayoutAction action = _fixer.Process(new LayoutKeyPress(LayoutKeyType.Backspace, _language));
+            SwitchTo = action.SwitchTo ?? SwitchTo;
             return action.Swallow ? new Fix(action.Backspaces - 1, action.Text) : null;
         }
 

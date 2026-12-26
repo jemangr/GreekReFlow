@@ -4,6 +4,18 @@
 
 namespace GreekFlow.Core
 {
+    /// <summary>A read-only map from phonetic key to the words that sound like it.</summary>
+    internal interface IPhoneticIndex
+    {
+        /// <summary>Number of distinct keys.</summary>
+        int KeyCount { get; }
+
+        bool ContainsKey(string key);
+
+        /// <summary>The words with this key, in the order they were added.</summary>
+        List<string> WordsFor(string key);
+    }
+
     /// <summary>
     /// Read-only map from phonetic key to the words with that key, stored compactly.
     /// </summary>
@@ -12,7 +24,7 @@ namespace GreekFlow.Core
     /// Dictionary took about 120 MB. Here all keys and all words are packed into two char arrays,
     /// sorted by key, and looked up by binary search.
     /// </remarks>
-    internal sealed class PhoneticIndex
+    internal sealed class PhoneticIndex : IPhoneticIndex
     {
         // Entry i has key _keyChars[_keyStarts[i].._keyStarts[i + 1]] and word _wordChars[_wordStarts[i].._wordStarts[i + 1]].
         // Entries are sorted by key; entries with the same key keep the order the words were added in.
@@ -107,6 +119,13 @@ namespace GreekFlow.Core
             for (int i = first; i < EntryCount && KeyAt(i).SequenceEqual(key); i++)
                 result.Add(new string(_wordChars, _wordStarts[i], _wordStarts[i + 1] - _wordStarts[i]));
             return result;
+        }
+
+        /// <summary>Every key and word, in the order they are stored.</summary>
+        internal IEnumerable<(string Key, string Word)> Entries()
+        {
+            for (int i = 0; i < EntryCount; i++)
+                yield return (KeyAt(i).ToString(), new string(_wordChars, _wordStarts[i], _wordStarts[i + 1] - _wordStarts[i]));
         }
 
         private int EntryCount => _keyStarts.Length - 1;
