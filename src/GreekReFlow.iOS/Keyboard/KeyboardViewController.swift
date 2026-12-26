@@ -33,7 +33,6 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
 
     override func loadView() {
         view = InputView(frame: .zero, inputViewStyle: .keyboard)
-        view.translatesAutoresizingMaskIntoConstraints = false
         (view as? UIInputView)?.allowsSelfSizing = true
     }
 

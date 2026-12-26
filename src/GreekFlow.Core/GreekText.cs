@@ -142,7 +142,8 @@ namespace GreekFlow.Core
             }
             if (char.IsUpper(originalWord[0]))
             {
-                return char.ToUpper(greekWord[0], Greek) + greekWord.Substring(1);
+                // Not with the Greek rules: on an iPhone they drop the accent (ώρα → Ωρα).
+                return char.ToUpperInvariant(greekWord[0]) + greekWord.Substring(1);
             }
             return greekWord;
         }

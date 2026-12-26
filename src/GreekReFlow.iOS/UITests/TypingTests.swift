@@ -11,8 +11,14 @@ final class TypingTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app.launch()
-        app.descendants(matching: .any)["try"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 20) || app.otherElements["settings"].exists, app.debugDescription)
+        // Right after the simulator starts, the first tap may not bring up the keyboard.
+        for _ in 0..<3 where !app.buttons["settings"].exists {
+            app.descendants(matching: .any)["try"].firstMatch.tap()
+            _ = app.buttons["settings"].waitForExistence(timeout: 15)
+        }
+        XCTAssertTrue(app.buttons["settings"].exists, app.debugDescription)
+        // A test that failed half-way may have left it on Greek letters.
+        if key("language: ΕΛ").exists { key("language: ΕΛ").tap() }
         sleep(2) // the dictionaries
     }
 
