@@ -69,7 +69,7 @@ dotnet test tests/GreekFlow.Tests
 
 ## Άδεια
 
-[GPLv3](LICENSE). Συχνότητες λέξεων από το [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0). Το γράμμα του εικονιδίου από τη γραμματοσειρά [Inter](https://rsms.me/inter/) (OFL).
+[GPLv3](LICENSE). Συχνότητες λέξεων και λέξεις του προφορικού λόγου από το [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0). Το γράμμα του εικονιδίου από τη γραμματοσειρά [Inter](https://rsms.me/inter/) (OFL).
 
 ## Ευχαριστίες
 

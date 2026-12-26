@@ -103,12 +103,14 @@ namespace GreekFlow.Droid
             Row(modes, L.ModeKeyboardFix, L.ModeKeyboardFixDetail, keyboardFix, () => Pick(Mode.KeyboardFix));
 #if E2E
             if (Intent?.GetStringExtra("mode") is string wanted) Pick(Enum.Parse<Mode>(wanted));
+            if (Intent?.HasExtra("spelling") == true) Settings.Spelling = Intent.GetBooleanExtra("spelling", false);
 #endif
             Pick(Settings.Mode);
 
             Heading(page, L.OptionsHeading);
             LinearLayout options = Card(page);
             Option(options, L.FinishOnPause, L.FinishOnPauseDetail, Settings.FinishOnPause, on => Settings.FinishOnPause = on);
+            Option(options, L.Spelling, L.SpellingDetail, Settings.Spelling, on => Settings.Spelling = on);
             Option(options, L.Undo, L.UndoDetail, Settings.Undo, on => Settings.Undo = on);
             Option(options, L.QuestionMark, L.QuestionMarkDetail, Settings.GreekQuestionMark, on => Settings.GreekQuestionMark = on);
 

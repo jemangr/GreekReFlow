@@ -63,7 +63,7 @@ def wait_until(done, seconds):
     return False
 
 
-def start(mode):
+def start(mode, spelling=False):
     """Opens the app afresh in this mode, with its service on, and waits for the dictionaries."""
     # Android turns a service off when its app is stopped, but an emulator that has just started may take half a minute
     # to do so. Wait for it, or it would turn off the service of the app opened next.
@@ -72,7 +72,7 @@ def start(mode):
     if not wait_until(lambda: not on(), 90):
         print("The service stayed on after the app was stopped", flush=True)
     ready = adb("logcat", "-d", "-s", "GreekReFlow").count("Ready")
-    shell(f"am start -W -n {APP}/{APP}.MainActivity --es mode {mode}")
+    shell(f"am start -W -n {APP}/{APP}.MainActivity --es mode {mode} --ez spelling {str(spelling).lower()}")
     turn_on()
     if not wait_until(lambda: adb("logcat", "-d", "-s", "GreekReFlow").count("Ready") > ready, 40):
         print("The service did not start", flush=True)
@@ -177,6 +177,23 @@ screenshot("4-keyboard-fix")
 clear()
 touch("kalhmera sto spiti ")
 check("wrong keyboard, on-screen keyboard", "Καλημέρα στο σπίτι ", 1)
+
+# Spelling. No Greek keyboard on the emulator, so in Greeklish: a mistake in the word, then one Backspace.
+start("Greeklish", spelling=True)
+tap_box()
+keys("kalhemra ")
+check("spelling", "καλημέρα ", 1)
+shell("input keyevent 67")
+check("spelling, one Backspace", "kalhemra", 1)
+keys(" ti ")
+check("spelling, put back and kept", "kalhemra τι ", 1)
+clear()
+touch("kalhemra ")
+check("spelling, on-screen keyboard", "Καλημέρα ", 1)
+touch("<")
+check("spelling, one Backspace on the on-screen keyboard", "Kalhemra", 1)
+screenshot("9-spelling")
+clear()
 
 # A web page in Chrome
 start("Greeklish")

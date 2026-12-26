@@ -1,6 +1,7 @@
 using GreekFlow.Core;
 using GreekFlow.Core.Layouts;
 using GreekFlow.Core.SoftKeyboard;
+using GreekFlow.Core.Spelling;
 
 // GreekReFlow for Android
 // Copyright (C) 2026 Efstathios Tsasakos and contributors
@@ -13,6 +14,7 @@ namespace GreekFlow.Droid
     {
         private static Mode? _mode;
         private static Task<Func<ITypingEngine>>? _loading;
+        private static Task<SpellingCorrector>? _loadingSpelling;
 
         /// <summary>
         /// Makes an engine for the chosen mode, with the user's settings as they are now. Call on the main thread; the
@@ -26,8 +28,33 @@ namespace GreekFlow.Droid
                 _mode = mode;
                 _loading = Task.Run(() => mode == Mode.Greeklish ? LoadGreeklish() : LoadKeyboardFix());
             }
-            return (await _loading)();
+            _loadingSpelling = !Settings.Spelling ? null : _loadingSpelling is { IsFaulted: false } ? _loadingSpelling : Task.Run(LoadSpelling);
+            Task<SpellingCorrector>? spelling = _loadingSpelling;
+            ITypingEngine engine = (await _loading)();
+            return spelling == null ? engine : WithSpelling(engine, await spelling);
         }
+
+        private static SpellingCorrector LoadSpelling()
+        {
+            SpellingCorrector corrector = SpellingCorrector.LoadEmbedded();
+            for (int i = 0; i < 30; i++) corrector.Correct("καληέμρα"); // as in WarmUp
+            ReleaseLoadingMemory();
+            return corrector;
+        }
+
+        private static SpellingTyping WithSpelling(ITypingEngine engine, SpellingCorrector corrector)
+        {
+            SpellingTyping typing = new SpellingTyping(engine, corrector, Settings.KeptWords);
+            typing.WordKeptAsTyped += word =>
+            {
+                Settings.KeepWord(word);
+                _keep?.Invoke(word);
+            };
+            return typing;
+        }
+
+        /// <summary>Tells the current engine to leave a word alone.</summary>
+        private static Action<string>? _keep;
 
         private static Func<ITypingEngine> LoadGreeklish()
         {
@@ -42,6 +69,7 @@ namespace GreekFlow.Droid
                     UndoAndKeepWords = Settings.Undo,
                     GreekQuestionMark = Settings.GreekQuestionMark,
                 };
+                _keep = converter.KeepAsTyped;
                 processor.WordKeptAsTyped += word =>
                 {
                     converter.KeepAsTyped(word);
@@ -67,6 +95,7 @@ namespace GreekFlow.Droid
                 };
                 fixer.ReplaceKeptWords(Settings.KeptWords);
                 fixer.WordKeptAsTyped += Settings.KeepWord;
+                _keep = fixer.KeepAsTyped;
                 return new LayoutTyping(fixer, accents);
             };
         }
