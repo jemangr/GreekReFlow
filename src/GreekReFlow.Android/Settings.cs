@@ -36,6 +36,9 @@ namespace GreekFlow.Droid
         /// <summary>Off by default, as on Windows: people often press Backspace twice just to delete.</summary>
         public static bool Undo { get => Store.GetBoolean("Undo", false); set => Put("Undo", value); }
 
+        /// <summary>Off by default: most keyboards correct spelling themselves, and two corrections get in each other's way.</summary>
+        public static bool Spelling { get => Store.GetBoolean("Spelling", false); set => Put("Spelling", value); }
+
         public static bool GreekQuestionMark { get => Store.GetBoolean("GreekQuestionMark", false); set => Put("GreekQuestionMark", value); }
 
         /// <summary>The app's language: as picked with ΕΛ/EN; until then English on an English phone, Greek on any other.</summary>

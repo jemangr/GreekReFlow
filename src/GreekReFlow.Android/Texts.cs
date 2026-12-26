@@ -13,7 +13,7 @@ namespace GreekFlow.Droid
         public static string StatusOn => T("Ενεργό", "On");
         public static string StatusPaused => T("Σε παύση", "Paused");
         public static string StatusNeedsPermission => T("Χρειάζεται ενεργοποίηση", "Needs to be turned on");
-        public static string StatusOnDetail => T("Διορθώνει ό,τι γράφετε, σε κάθε εφαρμογή, με το πληκτρολόγιο που ήδη έχετε.", "Fixing what you type, in every app, with the keyboard you already have.");
+        public static string StatusOnDetail => T("Διορθώνει ό,τι γράφετε, σε κάθε εφαρμογή, με το πληκτρολόγιο που ήδη έχετε.\n\nΔεν διορθώνει σε κάποια εφαρμογή; Αν ήταν ήδη ανοιχτή όταν ενεργοποιήσατε ή ενημερώσατε το GreekReFlow, κλείστε την τελείως και ανοίξτε την ξανά.", "Fixing what you type, in every app, with the keyboard you already have.\n\nNot working in an app? If it was already open when you turned on or updated GreekReFlow, close it completely and open it again.");
         public static string StatusPausedDetail => T("Δεν διορθώνει τίποτα.", "Not fixing anything.");
 
         public static string SetupWhy => T(
@@ -39,6 +39,10 @@ namespace GreekFlow.Droid
         public static string OptionsHeading => T("ΕΠΙΛΟΓΕΣ", "OPTIONS");
         public static string FinishOnPause => T("Διόρθωση και χωρίς κενό", "Fix without a space too");
         public static string FinishOnPauseDetail => T("Αν σταματήσετε για λίγο, διορθώνεται και η τελευταία λέξη, πριν πατήσετε αποστολή.", "When you stop for a moment, the last word is fixed too, before you tap send.");
+        public static string Spelling => T("Ορθογραφία και τόνοι στα ελληνικά", "Greek spelling and accents");
+        public static string SpellingDetail => T(
+            "καλημερα, καληέμρα → καλημέρα. Ένα ⌫ αμέσως μετά επιστρέφει ό,τι γράψατε. Κλείστε την αυτόματη διόρθωση του πληκτρολογίου σας, για να μη διορθώνουν και οι δύο.",
+            "καλημερα, καληέμρα → καλημέρα. One ⌫ right after brings back what you typed. Turn off your keyboard's own auto-correction, so that the two don't both correct.");
         public static string Undo => T("Αναίρεση με δύο ⌫", "Undo with ⌫ twice");
         public static string UndoDetail => T("Αμέσως μετά από διόρθωση: επιστρέφει ό,τι γράψατε, και η λέξη δεν αλλάζει ξανά.", "Right after a fix: brings back what you typed, and that word is left alone from then on.");
         public static string QuestionMark => T("Ελληνικό ερωτηματικό: το ? γίνεται ;", "Greek question mark: ? becomes ;");

@@ -37,7 +37,7 @@ namespace GreekFlow.Droid
         internal static bool IsRunning { get; private set; }
 
         private readonly Handler _handler = new Handler(Looper.MainLooper!);
-        private Action? _onPause;
+        private int _pauseNumber; // the last change of the text: a pause counts only from that one
         private TextFollower? _follower;
         private int _loadNumber;
 
@@ -59,6 +59,7 @@ namespace GreekFlow.Droid
             Log.Info(Tag, "Off");
             Settings.Changed -= Reload;
             _handler.RemoveCallbacksAndMessages(null);
+            CancelPause();
             _follower = null;
             IsRunning = false;
             RunningChanged?.Invoke();
@@ -113,13 +114,13 @@ namespace GreekFlow.Droid
             _apply = apply;
             apply(_follower.Update(text), false);
             if (!Settings.FinishOnPause) return;
-            _onPause = Paused;
-            _handler.PostDelayed(_onPause, PauseMilliseconds);
+            // Checked by number: RemoveCallbacks sometimes left an earlier wait running, which then fixed half a word.
+            int number = _pauseNumber;
+            _handler.PostDelayed(() => { if (number == _pauseNumber) Paused(); }, PauseMilliseconds);
         }
 
         private void Paused()
         {
-            _onPause = null;
             try
             {
                 if (_follower != null) _apply?.Invoke(_follower.FinishWord(), true);
@@ -127,12 +128,7 @@ namespace GreekFlow.Droid
             catch (Exception ex) { Failed(ex); }
         }
 
-        private void CancelPause()
-        {
-            if (_onPause == null) return;
-            _handler.RemoveCallbacks(_onPause);
-            _onPause = null;
-        }
+        private void CancelPause() => _pauseNumber++;
 
         private void Failed(Exception ex)
         {
