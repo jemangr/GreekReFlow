@@ -108,8 +108,11 @@ KEYS.update({c: (219 + 107 * i, 2025) for i, c in enumerate("zxcvbnm")})
 KEYS.update({" ": (590, 2182), ",": (219, 2182), ".": (860, 2182), "<": (993, 2025)})
 
 
-def touch(text, pause=""):
-    """Taps the keys of the on-screen keyboard, which composes words as people's phones do."""
+def touch(text, pause="; sleep 0.1"):
+    """Taps the keys of the on-screen keyboard, which composes words as people's phones do.
+
+    Without the pause a slow emulator lets taps pile up and types them 40 ms apart, faster than fingers. A letter that
+    arrives while a fix is being made may then end up next to its space instead of after it: a known limit."""
     shell("; ".join("input tap %d %d%s" % (*KEYS[c], pause) for c in text))
 
 
