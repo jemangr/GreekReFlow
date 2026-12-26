@@ -218,4 +218,23 @@ public class SoftKeyboardLayoutTests : IClassFixture<LayoutFixture>
     [Fact]
     public void SelectedTextIsConvertedWhole() => Assert.Equal("Καλημέρα, στείλε μου το link", TextFollower.Convert(
         new LayoutTyping(new LayoutFixer(_fixture.Lexicon, LayoutTyping.Keyboard) { PasswordBoxesAreKnown = true }, Accents), "Kalhmera, steile moy to λινκ"));
+
+    [Theory]
+    [InlineData("Καλημέρα,", " ", "", " ")]          // a space typed as the fix was made
+    [InlineData("Καλημέρα,t", " ", "", " t")]        // and a letter after it
+    [InlineData("Καλημέρα,t", " και εσύ", "και εσύ", " t")]
+    [InlineData("Καλημέρα,", "", "", null)]
+    [InlineData("Καλημέρα, t", "", "", null)]
+    [InlineData("Καλημέρα,", "και εσύ", "και εσύ", null)]
+    [InlineData("Καλημέρα,", "κάτι άλλο", "και εσύ", null)]
+    public void LettersTypedDuringAFixAreFound(string before, string after, string afterThen, string? typed) =>
+        Assert.Equal(typed, new FieldText(before, after).PassedByFix("Καλημέρα,", afterThen)?.Typed);
+
+    [Fact]
+    public void LettersTypedDuringAFixAreFoundInALongText()
+    {
+        string rest = string.Concat(Enumerable.Range(0, 200).Select(n => n + " "))[..FieldText.Window];
+        Assert.Equal((0, 1, "x"), new FieldText("ναι", ("x" + rest)[..FieldText.Window]).PassedByFix("ναι", rest));
+        Assert.Null(new FieldText("ναι", rest).PassedByFix("ναι", rest));
+    }
 }

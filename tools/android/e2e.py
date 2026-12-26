@@ -187,11 +187,11 @@ shell("am set-debug-app --persistent com.android.chrome")
 shell("echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line")
 shell("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS")
 shell("am start -W -a android.intent.action.VIEW -d http://localhost:8123/ com.android.chrome")
-time.sleep(8)
+time.sleep(20)  # its first start is slow
 screenshot("7-chrome")
 shell("input tap 500 600")
 time.sleep(3)
-touch("kalimera, ti kaneis file", "; sleep 0.15")  # Chrome is slow on the emulator
+touch("kalimera, ti kaneis file", "; sleep 0.3")  # Chrome takes 100 to 400 ms per letter on the emulator
 check("in Chrome", "καλημέρα, τι κάνεις φίλε", 2.5, in_page)
 screenshot("8-chrome-typed")
 

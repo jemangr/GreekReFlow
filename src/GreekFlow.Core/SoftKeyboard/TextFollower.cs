@@ -12,6 +12,32 @@ namespace GreekFlow.Core.SoftKeyboard
     {
         public const int Window = 400;
         public int Caret => Start + Before.Length;
+
+        /// <summary>
+        /// Letters typed at the very moment a fix was made end up after the caret, and those typed next go before them:
+        /// "word ti" becomes "wordti ". Returns how many there are around the caret and how they were typed, or null if
+        /// there are none. This is the text after the fix, <paramref name="afterThen"/> what came after the caret before it.
+        /// </summary>
+        public (int Before, int After, string Typed)? PassedByFix(string inserted, string afterThen)
+        {
+            const int most = 20;
+            int passed = 0;
+            while (!GoesOnWith(afterThen, passed))
+                if (++passed > Math.Min(most, After.Length)) return null;
+            if (passed == 0) return null;
+            int at = Before.LastIndexOf(inserted, StringComparison.Ordinal);
+            if (at < 0) return null;
+            string since = Before[(at + inserted.Length)..];
+            return since.Length > most ? null : (since.Length, passed, After[..passed] + since);
+        }
+
+        /// <summary>What is after the caret, without its first letters, is the same text as far as the window shows it.</summary>
+        private bool GoesOnWith(string then, int from)
+        {
+            int now = After.Length - from, shared = Math.Min(now, then.Length);
+            bool cut = After.Length >= Window || then.Length >= Window;
+            return (cut || now == then.Length) && string.CompareOrdinal(After, from, then, 0, shared) == 0;
+        }
     }
 
     /// <summary>
