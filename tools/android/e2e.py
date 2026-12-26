@@ -78,6 +78,7 @@ def check(what, expected, wait=0.5):
     if got != expected:
         failed.append(what)
         screenshot("failed-%d" % len(failed))
+        print("     on screen:", [n.get("text") for n in screen().iter("node") if n.get("text")][:12])
 
 
 def keys(text):
@@ -135,7 +136,11 @@ time.sleep(1)
 shell(f"input swipe {width//2} {height*3//4} {width//2} {height//3}")
 time.sleep(1)
 screenshot("5-settings")
-tap(row("ηελλο → hello"))
+try:
+    tap(row("ηελλο → hello"))
+except StopIteration:
+    failed.append("settings")
+    print("FAIL settings not on screen:", [n.get("text") for n in screen().iter("node") if n.get("text")][:12])
 time.sleep(3)
 shell(f"input swipe {width//2} {height//3} {width//2} {height*9//10}")
 time.sleep(1)
@@ -149,5 +154,6 @@ screenshot("6-keyboard-fix")
 
 with open(f"{out}/log.txt", "w") as f:
     f.write(adb("logcat", "-d"))
+print(shell("logcat -d -s GreekReFlow AndroidRuntime DOTNET"))
 print("Failed:", failed or "none")
 sys.exit(1 if failed else 0)
