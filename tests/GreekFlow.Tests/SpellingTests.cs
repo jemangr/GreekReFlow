@@ -35,6 +35,13 @@ public class SpellingTests : IClassFixture<SpellingFixture>, IClassFixture<Conve
     [InlineData("καλημμέρα", "καλημέρα")] // doubled
     [InlineData("καλιμέρα", "καλημέρα")]  // sounds the same
     [InlineData("πιστεύο", "πιστεύω")]
+    [InlineData("εισε", "είσαι")]
+    [InlineData("Εισε", "Είσαι")]
+    [InlineData("ερχομε", "έρχομαι")]     // not the rare ερχομέ
+    [InlineData("τελια", "τέλεια")]
+    [InlineData("ξερο", "ξέρω")]
+    [InlineData("παιδεια", "παιδεία")]    // not παιδιά: rarer, but in use
+    [InlineData("χαιρει", "χαίρει")]
     [InlineData("καλοσ", "καλός")]        // σ at the end
     [InlineData("συνέβει", "συνέβη")]
     public void Corrects(string typed, string expected) => Assert.Equal(expected, _fixture.Corrector.Correct(typed));
@@ -42,6 +49,7 @@ public class SpellingTests : IClassFixture<SpellingFixture>, IClassFixture<Conve
     [Theory]
     [InlineData("καλημέρα")]
     [InlineData("που")]
+    [InlineData("κυρα")]       // κυρα-Πόπη
     [InlineData("ποτε")]       // πότε or ποτέ?
     [InlineData("κτίριό")]     // το κτίριό μας
     [InlineData("διεύθυνσή")]

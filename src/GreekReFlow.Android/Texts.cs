@@ -13,7 +13,7 @@ namespace GreekFlow.Droid
         public static string StatusOn => T("Ενεργό", "On");
         public static string StatusPaused => T("Σε παύση", "Paused");
         public static string StatusNeedsPermission => T("Χρειάζεται ενεργοποίηση", "Needs to be turned on");
-        public static string StatusOnDetail => T("Διορθώνει ό,τι γράφετε, σε κάθε εφαρμογή, με το πληκτρολόγιο που ήδη έχετε.", "Fixing what you type, in every app, with the keyboard you already have.");
+        public static string StatusOnDetail => T("Διορθώνει ό,τι γράφετε, σε κάθε εφαρμογή, με το πληκτρολόγιο που ήδη έχετε.\n\nΔεν διορθώνει σε κάποια εφαρμογή; Αν ήταν ήδη ανοιχτή όταν ενεργοποιήσατε ή ενημερώσατε το GreekReFlow, κλείστε την τελείως και ανοίξτε την ξανά.", "Fixing what you type, in every app, with the keyboard you already have.\n\nNot working in an app? If it was already open when you turned on or updated GreekReFlow, close it completely and open it again.");
         public static string StatusPausedDetail => T("Δεν διορθώνει τίποτα.", "Not fixing anything.");
 
         public static string SetupWhy => T(

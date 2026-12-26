@@ -29,6 +29,14 @@ namespace GreekFlow.Core.Spelling
         private const double MissingLetterLead = 40;
         /// <summary>The least likely word a mistake is corrected to: its frequency count times how likely the mistake is.</summary>
         private const double MinScore = 20;
+        /// <summary>For a very common word spelled as it sounds (εισε, for είσαι): the most usual mistake.</summary>
+        private const double SameSoundLead = 5;
+        /// <summary>
+        /// Without its accent, a word may also be a rare one (κανις: κανίς). A word that sounds the same is meant instead
+        /// if it is this many times as common (κάνεις).
+        /// </summary>
+        private const double RareLead = 1000;
+        private const int VeryCommon = 100_000;
         private const int SlangCount = 300;
 
         // How likely each mistake is, next to the others.
@@ -170,7 +178,10 @@ namespace GreekFlow.Core.Spelling
             // a letter wrong instead ("φοβρές" is φοβερές, "κόφτο" isn't κοφτό): then the other mistakes are looked at too.
             int accent = IndexOfAcute(word);
             bool Near(string spelling) => accent < 0 || IndexOfAcute(spelling) is var at && (at < 0 || Math.Abs(at - accent) <= 1);
-            if (_common.TryGetValue(bare, out int same))
+            bool common = _common.TryGetValue(bare, out int same);
+            if (accent < 0 && !accentsOnly && typed.Length >= MinTypoLength && Has(_knownBare, bare)
+                && MeantBySound(bare, common ? _count[same] : 1) is string meant) return Cased(typed, meant);
+            if (common)
             {
                 if (_spelling[same] is not string spelled) return null;
                 if (Near(spelled)) return Cased(typed, spelled);
@@ -183,6 +194,20 @@ namespace GreekFlow.Core.Spelling
 
             if (accentsOnly || typed.Length < MinTypoLength || Has(_english, bare)) return null;
             return Closest(bare, accent, sameSoundOnly: spoken) is string closest ? Cased(typed, closest) : null;
+        }
+
+        /// <summary>The word that sounds the same as this rare one, if it is far more common.</summary>
+        private string? MeantBySound(ReadOnlySpan<char> bare, int count)
+        {
+            Span<char> sound = stackalloc char[MaxLength];
+            int length = Sound(bare, sound), best = -1, next = 0;
+            for (int i = _firstOfSound.GetValueOrDefault(sound[..length], -1); i >= 0; i = _nextOfSound[i])
+            {
+                if (bare.SequenceEqual(_bare[i])) continue;
+                if (best < 0 || _count[i] > _count[best]) (best, next) = (i, best < 0 ? 0 : _count[best]);
+                else next = Math.Max(next, _count[i]);
+            }
+            return best >= 0 && _count[best] >= count * RareLead && _count[best] >= next * Lead ? _spelling[best] : null;
         }
 
         /// <summary>The one common word that is a single mistake away, or null if there is none or it isn't clear which.</summary>
@@ -237,8 +262,15 @@ namespace GreekFlow.Core.Spelling
             if (_common.TryGetValue(bare, out int same)) search.Add(same, SameSound);
 
             if (search.Best < 0 || search.Score < MinScore || (sameSoundOnly && search.How != SameSound)) return null;
-            double lead = _bare[search.Best].Length > length && search.How == MissingLetter ? MissingLetterLead : Lead;
+            double lead = search.How == MissingLetter && _bare[search.Best].Length > length ? MissingLetterLead
+                : _count[search.Best] >= VeryCommon && SoundsLike(search.Best, bare) ? SameSoundLead : Lead;
             return search.Score >= search.Second * lead ? _spelling[search.Best] : null;
+        }
+
+        private bool SoundsLike(int index, ReadOnlySpan<char> bare)
+        {
+            Span<char> one = stackalloc char[MaxLength], other = stackalloc char[MaxLength];
+            return one[..Sound(bare, one)].SequenceEqual(other[..Sound(_bare[index], other)]);
         }
 
         /// <summary>The two likeliest words so far.</summary>
