@@ -45,30 +45,38 @@ def tap_box():
     time.sleep(2)
 
 
+def turn_on():
+    shell("settings put secure enabled_accessibility_services " + SERVICE)
+    shell("settings put secure accessibility_enabled 1")
+
+
 def on():
     return SERVICE in shell("settings get secure enabled_accessibility_services")
 
 
-def start(mode, settle=3):
-    """Opens the app afresh in this mode, with its service on, and waits for the dictionaries.
+def wait_until(done, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if done():
+            return True
+        time.sleep(1)
+    return False
 
-    An emulator that has just started for the first time may still clear the list of services that are on, so the
-    service has to stay on for this many seconds before the typing starts."""
-    shell(f"am start -W -S -n {APP}/{APP}.MainActivity --es mode {mode}")  # -S turns the service off
-    for _ in range(4):
-        ready = adb("logcat", "-d", "-s", "GreekReFlow").count("Ready")
-        shell("settings put secure enabled_accessibility_services " + SERVICE)
-        shell("settings put secure accessibility_enabled 1")
-        for _ in range(40):
-            time.sleep(1)
-            if adb("logcat", "-d", "-s", "GreekReFlow").count("Ready") > ready:
-                break
-        else:
-            print("The service did not start", flush=True)
-        time.sleep(settle)
-        if on():
-            return
-        print("The system turned the service off: turning it on again", flush=True)
+
+def start(mode):
+    """Opens the app afresh in this mode, with its service on, and waits for the dictionaries."""
+    # Android turns a service off when its app is stopped, but an emulator that has just started may take half a minute
+    # to do so. Wait for it, or it would turn off the service of the app opened next.
+    turn_on()
+    shell(f"am force-stop {APP}")
+    if not wait_until(lambda: not on(), 90):
+        print("The service stayed on after the app was stopped", flush=True)
+    ready = adb("logcat", "-d", "-s", "GreekReFlow").count("Ready")
+    shell(f"am start -W -n {APP}/{APP}.MainActivity --es mode {mode}")
+    turn_on()
+    if not wait_until(lambda: adb("logcat", "-d", "-s", "GreekReFlow").count("Ready") > ready, 40):
+        print("The service did not start", flush=True)
+    time.sleep(2)
 
 
 def clear():
@@ -112,7 +120,7 @@ shell(f"am start -W -n {APP}/{APP}.MainActivity")
 time.sleep(3)
 screenshot("1-setup")
 
-start("Greeklish", settle=20)
+start("Greeklish")
 screenshot("2-on")
 tap_box()
 keys("kalimera, ti kaneis ")
