@@ -45,19 +45,30 @@ def tap_box():
     time.sleep(2)
 
 
-def start(mode):
-    """Opens the app afresh in this mode, with its service on, and waits for the dictionaries."""
-    ready = adb("logcat", "-d", "-s", "GreekReFlow").count("Ready")
-    shell(f"am start -W -S -n {APP}/{APP}.MainActivity --es mode {mode}")
-    shell("settings put secure enabled_accessibility_services " + SERVICE)  # -S turned it off
-    shell("settings put secure accessibility_enabled 1")
-    for _ in range(40):
-        time.sleep(1)
-        if adb("logcat", "-d", "-s", "GreekReFlow").count("Ready") > ready:
-            break
-    else:
-        print("The service did not start")
-    time.sleep(1)
+def on():
+    return SERVICE in shell("settings get secure enabled_accessibility_services")
+
+
+def start(mode, settle=3):
+    """Opens the app afresh in this mode, with its service on, and waits for the dictionaries.
+
+    An emulator that has just started for the first time may still clear the list of services that are on, so the
+    service has to stay on for this many seconds before the typing starts."""
+    shell(f"am start -W -S -n {APP}/{APP}.MainActivity --es mode {mode}")  # -S turns the service off
+    for _ in range(4):
+        ready = adb("logcat", "-d", "-s", "GreekReFlow").count("Ready")
+        shell("settings put secure enabled_accessibility_services " + SERVICE)
+        shell("settings put secure accessibility_enabled 1")
+        for _ in range(40):
+            time.sleep(1)
+            if adb("logcat", "-d", "-s", "GreekReFlow").count("Ready") > ready:
+                break
+        else:
+            print("The service did not start", flush=True)
+        time.sleep(settle)
+        if on():
+            return
+        print("The system turned the service off: turning it on again", flush=True)
 
 
 def clear():
@@ -75,8 +86,7 @@ def check(what, expected, wait=0.5, seen=None):
     if not same:
         failed.append(what)
         screenshot("failed-%d" % len(failed))
-        print("     services on:", shell("settings get secure enabled_accessibility_services").strip(),
-              shell("dumpsys accessibility | grep -iE 'bound services|enabled services|crashed'").strip())
+        print("     the service is", "on" if on() else "off")
 
 
 def keys(text):
@@ -102,7 +112,7 @@ shell(f"am start -W -n {APP}/{APP}.MainActivity")
 time.sleep(3)
 screenshot("1-setup")
 
-start("Greeklish")
+start("Greeklish", settle=20)
 screenshot("2-on")
 tap_box()
 keys("kalimera, ti kaneis ")
@@ -187,7 +197,7 @@ screenshot("8-chrome-typed")
 
 with open(f"{out}/log.txt", "w") as f:
     f.write(adb("logcat", "-d"))
-print(shell("logcat -d | grep -E 'AccessibilityM|AccessibilityS|AccessibilityU|FixerService|lowmemory|Killing|greekreflow|UiAutomation' | grep -v Trace | tail -120"))
-print(shell("logcat -d -s GreekReFlow DOTNET GreekReFlowTrace"))
+if failed:
+    print(shell("logcat -d -s GreekReFlow DOTNET GreekReFlowTrace AndroidRuntime"))
 print("Failed:", failed or "none")
 sys.exit(1 if failed else 0)

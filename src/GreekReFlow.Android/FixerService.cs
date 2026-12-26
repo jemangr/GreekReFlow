@@ -218,7 +218,8 @@ namespace GreekFlow.Droid
                 if (box == null) return;
                 // Letters typed since the text was read stay after the fix. Anything else changed: leave it alone.
                 SurroundingText? around = box.GetSurroundingText(FieldText.Window, 0, 0);
-                string? now = around?.SelectionStart == around?.SelectionEnd ? around?.Text?[..around.SelectionStart] : null;
+                int caret = around?.SelectionStart ?? -1; // -1 also when the box doesn't say
+                string? now = caret >= 0 && caret == around!.SelectionEnd ? around.Text?[..caret] : null;
                 string replaced = _before[^Math.Min(fix.Erase + 20, _before.Length)..];
                 int at = now?.LastIndexOf(replaced, StringComparison.Ordinal) ?? -1;
                 if (at < 0 || now!.Length - at - replaced.Length > 20)
