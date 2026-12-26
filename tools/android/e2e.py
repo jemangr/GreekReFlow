@@ -43,9 +43,44 @@ def tap_box():
 
 
 def start(mode):
+    """Opens the app afresh in this mode, with its service on, and waits for the dictionaries."""
     ready = adb("logcat", "-d", "-s", "GreekReFlow").count("Ready")
-    shell("am force-stop com.android.settings")
-    shell("settings put secure show_ime_with_hard_keyboard 1")
+    shell(f"am start -W -S -n {APP}/{APP}.MainActivity --es mode {mode}")
+    shell("settings put secure enabled_accessibility_services " + SERVICE)  # -S turned it off
+    shell("settings put secure accessibility_enabled 1")
+    for _ in range(40):
+        time.sleep(1)
+        if adb("logcat", "-d", "-s", "GreekReFlow").count("Ready") > ready:
+            break
+    else:
+        print("The service did not start")
+    time.sleep(1)
+
+
+def clear():
+    count = len(box()[2])
+    if count:
+        shell("input keyevent 123 " + " ".join(["67"] * count))
+    time.sleep(1)
+
+
+def check(what, expected, wait=0.5):
+    time.sleep(wait)
+    got = box()[2]
+    print(("ok   " if got == expected else "FAIL ") + f"{what}: {got!r}" + ("" if got == expected else f", expected {expected!r}"), flush=True)
+    if got != expected:
+        failed.append(what)
+        screenshot("failed-%d" % len(failed))
+
+
+def keys(text):
+    shell("input text '" + text.replace(" ", "%s").replace(";", "\\;") + "'")
+
+
+sdk = int(shell("getprop ro.build.version.sdk"))
+print("Android SDK", sdk)
+print(adb("install", "-r", apk).strip())
+shell("settings put secure show_ime_with_hard_keyboard 1")
 shell(f"am start -W -n {APP}/{APP}.MainActivity")
 time.sleep(3)
 screenshot("1-setup")
