@@ -35,6 +35,8 @@ public class SpellingTests : IClassFixture<SpellingFixture>, IClassFixture<Conve
     [InlineData("καλημμέρα", "καλημέρα")] // doubled
     [InlineData("καλιμέρα", "καλημέρα")]  // sounds the same
     [InlineData("πιστεύο", "πιστεύω")]
+    [InlineData("κυρα", "κυρά")]          // in the dictionary without its accent, for κυρα-Πόπη
+    [InlineData("μικρο", "μικρό")]
     [InlineData("εισε", "είσαι")]
     [InlineData("Εισε", "Είσαι")]
     [InlineData("ερχομε", "έρχομαι")]     // not the rare ερχομέ
@@ -49,7 +51,9 @@ public class SpellingTests : IClassFixture<SpellingFixture>, IClassFixture<Conve
     [Theory]
     [InlineData("καλημέρα")]
     [InlineData("που")]
-    [InlineData("κυρα")]       // κυρα-Πόπη
+    [InlineData("μια")]
+    [InlineData("δυο")]
+    [InlineData("ποιος")]
     [InlineData("ποτε")]       // πότε or ποτέ?
     [InlineData("κτίριό")]     // το κτίριό μας
     [InlineData("διεύθυνσή")]
@@ -138,6 +142,8 @@ public class SpellingTests : IClassFixture<SpellingFixture>, IClassFixture<Conve
         { "info@καλημερα.gr ", "info@καλημερα.gr " },
         { "καλημερα.gr ", "καλημέρα.gr " },
         { "#καλημερα ", "#καλημερα " },
+        { "Καλησπαιρα κυρα Πόπη εισε εδω? Καλιμερα ", "Καλησπέρα κυρά Πόπη είσαι εδώ? Καλημέρα " },
+        { "κυρα-Πόπη ", "κυρα-Πόπη " },
         { "απ' ολα ", "απ' όλα " },
         { "καλημερα😀 ", "καλημέρα😀 " },
     };

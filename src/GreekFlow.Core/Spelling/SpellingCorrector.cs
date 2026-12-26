@@ -154,7 +154,7 @@ namespace GreekFlow.Core.Spelling
             Span<char> word = stackalloc char[MaxLength], bare = stackalloc char[MaxLength];
             Lower(typed, word);
             word = word[..typed.Length];
-            if (Has(_known, word)) return null;
+            if (Has(_known, word)) return AccentForgotten(word) is string accentedWord ? Cased(typed, accentedWord) : null;
             if (word.Length >= 3 && word[^1] == 'σ')
             {
                 // "καλοσ", with the S key as in Greeklish: no Greek word ends in σ.
@@ -195,6 +195,22 @@ namespace GreekFlow.Core.Spelling
             if (accentsOnly || typed.Length < MinTypoLength || Has(_english, bare)) return null;
             return Closest(bare, accent, sameSoundOnly: spoken) is string closest ? Cased(typed, closest) : null;
         }
+
+        /// <summary>Whether the dictionary has the word, just as typed.</summary>
+        public bool Knows(string word)
+        {
+            if (word.Length is 0 or > MaxLength) return false;
+            Span<char> lower = stackalloc char[MaxLength];
+            Lower(word, lower);
+            return Has(_known, lower[..word.Length]);
+        }
+
+        /// <summary>
+        /// The dictionary has a few words without an accent that are mostly parts of others (κυρα-, μικρο-). The same word
+        /// with an accent, if that is the usual one: κυρά, μικρό, κάνε. (Not μια, που, δυο.)
+        /// </summary>
+        private string? AccentForgotten(ReadOnlySpan<char> word) =>
+            IndexOfAcute(word) < 0 && _common.TryGetValue(word, out int index) && _accent[index] >= 0 ? _spelling[index] : null;
 
         /// <summary>The word that sounds the same as this rare one, if it is far more common.</summary>
         private string? MeantBySound(ReadOnlySpan<char> bare, int count)

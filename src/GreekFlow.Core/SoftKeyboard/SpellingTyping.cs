@@ -182,6 +182,7 @@ namespace GreekFlow.Core.SoftKeyboard
         private string? Corrected(string word, char boundary)
         {
             if (boundary is '\'' or '’') return null; // απ' όλα
+            if (boundary == '-' && _corrector.Knows(word)) return null; // κυρα-Πόπη
             if (boundary == '.' && word.Length <= 4 && !word.Any(HasAccent)) return null; // an abbreviation: τηλ. σελ.
             // A capital in the middle of a sentence: a name.
             if (char.IsUpper(word[0]) && !StartsSentence()) return null;
