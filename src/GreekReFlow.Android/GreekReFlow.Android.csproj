@@ -20,8 +20,9 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <!-- Phones (arm64, older arm). For an emulator: -p:RuntimeIdentifiers=android-x64 -->
-    <RuntimeIdentifiers Condition="'$(RuntimeIdentifiers)' == ''">android-arm64;android-arm</RuntimeIdentifiers>
+    <!-- Phones: arm64, and older arm. For an emulator on a computer: -p:Emulator=true -->
+    <RuntimeIdentifiers>android-arm64;android-arm</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(Emulator)' == 'true'">android-x64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>
