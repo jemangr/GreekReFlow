@@ -83,7 +83,8 @@ def clear():
     count = len(box()[2])
     if count:
         shell("input keyevent 123 " + " ".join(["67"] * count))
-    time.sleep(1)
+        wait_until(lambda: not box()[2], 10)
+    time.sleep(2.5)  # a slow emulator's keyboard misses the first taps right after this
 
 
 def check(what, expected, wait=0.5, seen=None):
