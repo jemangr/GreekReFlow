@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13 and later: only the text box being typed in, as a keyboard has it. The screen can't be read at all. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault|flagInputMethodEditor"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/service_description"
+    android:summary="@string/service_summary"
+    android:settingsActivity="io.github.jemangr.greekreflow.MainActivity" />
