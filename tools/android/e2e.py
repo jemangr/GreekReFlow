@@ -198,8 +198,13 @@ adb("reverse", "tcp:8123", "tcp:8123")
 shell("am set-debug-app --persistent com.android.chrome")
 shell("echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line")
 shell("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS")
-shell("am start -W -a android.intent.action.VIEW -d http://localhost:8123/ com.android.chrome")
-time.sleep(20)  # its first start is slow
+for _ in range(3):
+    shell("am start -W -a android.intent.action.VIEW -d http://localhost:8123/ com.android.chrome")
+    time.sleep(20)  # its first start is slow
+    window = shell("dumpsys window | grep mCurrentFocus")
+    if "com.android.chrome" in window:
+        break
+    print("Chrome is not in front, opening it again:", window.strip(), flush=True)
 screenshot("7-chrome")
 shell("input tap 500 600")
 time.sleep(3)
