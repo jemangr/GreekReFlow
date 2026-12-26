@@ -6,10 +6,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>GreekFlow.Core</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The iPhone keyboard gets the big word list as a file of its own (see PackedWords), so its library leaves it out. -->
+    <DefineConstants Condition="'$(PackedWords)' == 'true'">$(DefineConstants);PACKED_WORDS</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Data/el.txt" LogicalName="GreekFlow.Core.el.txt" />
+    <EmbeddedResource Condition="'$(PackedWords)' != 'true'" Include="Data/el.txt" LogicalName="GreekFlow.Core.el.txt" />
     <EmbeddedResource Include="Data/el_freq.txt" LogicalName="GreekFlow.Core.el_freq.txt" />
     <EmbeddedResource Include="Data/en.txt" LogicalName="GreekFlow.Core.en.txt" />
     <EmbeddedResource Include="Data/names.txt" LogicalName="GreekFlow.Core.names.txt" />

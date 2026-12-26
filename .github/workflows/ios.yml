@@ -1,0 +1,62 @@
+name: iPhone
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iphone:
+    name: iPhone build and tests (${{ matrix.mac }})
+    runs-on: ${{ matrix.mac }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-15-intel]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: xcodebuild -version && brew install xcodegen
+      - name: Build the engine and the project
+        run: |
+          # The runner also has newer SDKs: use 10, as the project does.
+          echo '{"sdk":{"version":"10.0.100","rollForward":"latestFeature"}}' > global.json
+          tools/ios/build.sh
+      - name: Build for iPhone, unsigned
+        run: |
+          cd src/GreekReFlow.iOS
+          xcodebuild build -project GreekReFlow.xcodeproj -scheme GreekReFlow -configuration Release -sdk iphoneos \
+            -destination generic/platform=iOS -derivedDataPath /tmp/device -quiet CODE_SIGNING_ALLOWED=NO
+          mkdir -p /tmp/ipa/Payload && cp -R /tmp/device/Build/Products/Release-iphoneos/GreekReFlow.app /tmp/ipa/Payload/
+          find /tmp/ipa -type f | xargs du -h | sort -h | tail
+          (cd /tmp/ipa && zip -qr GreekReFlow-unsigned.ipa Payload)
+          zip -qr /tmp/ipa/GreekReFlow-Xcode.zip . -x 'Engine/bin/*' 'Engine/obj/*'
+      # To install: open the project in Xcode with your own Apple account (see src/GreekReFlow.iOS/README.md).
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GreekReFlow-iPhone-${{ matrix.mac }}
+          path: |
+            /tmp/ipa/GreekReFlow-unsigned.ipa
+            /tmp/ipa/GreekReFlow-Xcode.zip
+      - name: Type on an iPhone simulator
+        run: tools/ios/test.sh /tmp/results
+      - name: Screenshots
+        if: always()
+        run: |
+          rm -rf /tmp/results/derived
+          for shot in /tmp/results/*.png; do
+            sips -Z 1000 -s format jpeg -s formatOptions 50 "$shot" --out "${shot%.png}.jpg" > /dev/null
+            echo "SHOT $(basename "$shot" .png) $(base64 -i "${shot%.png}.jpg" | tr -d '\n')"
+          done
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tests-iphone-${{ matrix.mac }}
+          path: /tmp/results/
