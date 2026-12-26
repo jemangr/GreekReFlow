@@ -25,6 +25,7 @@ namespace GreekFlow.Core.SoftKeyboard
         private (string Typed, string Corrected, char Boundary)? _undo;   // the last correction, while Backspace can still undo it
         private (string Typed, string Corrected, char Boundary)? _undone; // the one just undone
         private bool _paused;
+        private bool _restingOnUndone; // the typing paused right after an undo: the engine wasn't told
 
         /// <summary>The user undid a correction and went on with the word as typed.</summary>
         public event Action<string>? WordKeptAsTyped;
@@ -54,6 +55,7 @@ namespace GreekFlow.Core.SoftKeyboard
             _engine.Reset();
             _text.Clear();
             _undo = _undone = null;
+            _restingOnUndone = false;
         }
 
         public Fix? Type(char c, bool accent = false)
@@ -71,8 +73,15 @@ namespace GreekFlow.Core.SoftKeyboard
 
             string typed = _text.ToString(WordStart(), _text.Length - WordStart());
             string? keep = null;
-            if (_undone is var (undoneTyped, corrected, boundary) && undoneTyped == typed && !_paused)
+            if (_undone is var (undoneTyped, corrected, boundary) && undoneTyped == typed)
             {
+                if (_paused)
+                {
+                    // The user just put this word back: a pause is no reason to change it again.
+                    _restingOnUndone = true;
+                    _text.Append(c);
+                    return null;
+                }
                 _undone = null;
                 // "καλημερα ", Backspace, comma: the Backspace was for the space, not for the correction.
                 if (boundary == ' ' && c is ',' or '.' or ';' or '!' or '?' or ':') return Replace(typed, corrected, c, undoable: false, engineHasBoundary: false);
@@ -100,6 +109,11 @@ namespace GreekFlow.Core.SoftKeyboard
 
         public Fix? Resume()
         {
+            if (_restingOnUndone)
+            {
+                Backspace();
+                return Type(' ');
+            }
             // Only the accents were seen to during the pause.
             if (_text.Length == 0 || _text[^1] != ' ' || _undo != null) return null;
             _text.Length--;
@@ -112,6 +126,12 @@ namespace GreekFlow.Core.SoftKeyboard
 
         public Fix? Backspace()
         {
+            if (_restingOnUndone)
+            {
+                _restingOnUndone = false;
+                _text.Length--;
+                return null;
+            }
             _undone = null;
             if (_undo is var (typed, corrected, boundary))
             {

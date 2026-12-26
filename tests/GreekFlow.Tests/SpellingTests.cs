@@ -121,6 +121,11 @@ public class SpellingTests : IClassFixture<SpellingFixture>, IClassFixture<Conve
         { "καληέμρα| ", "καλημέρα " },                        // but the space finishes the word
         { "καληέμρα| <", "καληέμρα" },
         { "καλημερα| <", "καλημερα" },
+        { "καληέμρα <|", "καληέμρα" },                        // put back, then a pause: it stays
+        { "καληέμρα <| και ", "καληέμρα και " },
+        { "καληέμρα <|, ", "καλημέρα, " },
+        { "καληέμρα <|<", "καληέμρ" },
+        { "καληέμρα <|<<<<μέρα ", "καλημέρα " },
         { "εχ|ω ", "έχω " },
         { "info@καλημερα.gr ", "info@καλημερα.gr " },
         { "καλημερα.gr ", "καλημέρα.gr " },
@@ -148,6 +153,10 @@ public class SpellingTests : IClassFixture<SpellingFixture>, IClassFixture<Conve
     [InlineData("hello email@site.com ", "hello email@site.com ")]
     [InlineData("kalhemra ", "καλημέρα ")]          // Greeklish with a mistake
     [InlineData("kalhemra <", "kalhemra")]
+    [InlineData("kalhemra <|", "kalhemra")]
+    [InlineData("kalhemra <| ti ", "kalhemra τι ")]
+    [InlineData("kalhemra <|, ", "καλημέρα, ")]
+    [InlineData("kalhemra |<|", "kalhemra")]
     [InlineData("kalhemra < ti ", "kalhemra τι ")]
     [InlineData("Euxarsitw ", "Ευχαριστώ ")]
     [InlineData("Kalhemra ", "Καλημέρα ")]
