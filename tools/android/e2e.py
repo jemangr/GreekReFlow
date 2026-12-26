@@ -200,8 +200,9 @@ clear()
 keys("ti kaneis;")
 check("both, a question mark after a pause", "τι κάνεις;", 2)
 clear()
-touch("uelv euxaristw kaneiw")
-check("both, on-screen keyboard", "Θέλω ευχαριστώ κάνεις", 2)
+# Not "euxaristw": the keyboard would learn it, and correct the mistake in it below by itself.
+touch("uelv spiti kaneiw")
+check("both, on-screen keyboard", "Θέλω σπίτι κάνεις", 2)
 clear()
 
 # Spelling. No Greek keyboard on the emulator, so in Greeklish: a mistake in the word, then one Backspace.
