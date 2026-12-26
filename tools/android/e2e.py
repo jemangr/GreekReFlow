@@ -188,10 +188,10 @@ check("spelling, one Backspace", "kalhemra", 1)
 keys(" ti ")
 check("spelling, put back and kept", "kalhemra τι ", 1)
 clear()
-touch("kalhemra ")
-check("spelling, on-screen keyboard", "Καλημέρα ", 1)
+touch("euxarsitw ")  # another word: the first one is kept now
+check("spelling, on-screen keyboard", "Ευχαριστώ ", 1)
 touch("<")
-check("spelling, one Backspace on the on-screen keyboard", "Kalhemra", 1)
+check("spelling, one Backspace on the on-screen keyboard", "Euxarsitw", 1)
 screenshot("9-spelling")
 clear()
 

@@ -149,6 +149,7 @@ public class SpellingTests : IClassFixture<SpellingFixture>, IClassFixture<Conve
     [InlineData("kalhemra ", "καλημέρα ")]          // Greeklish with a mistake
     [InlineData("kalhemra <", "kalhemra")]
     [InlineData("kalhemra < ti ", "kalhemra τι ")]
+    [InlineData("Euxarsitw ", "Ευχαριστώ ")]
     [InlineData("Kalhemra ", "Καλημέρα ")]
     [InlineData("Kalhemra <", "Kalhemra")]
     [InlineData("kalhemra <, ", "καλημέρα, ")]
