@@ -92,6 +92,7 @@ public class SoftKeyboardGreeklishTests : IClassFixture<ConverterFixture>
     [InlineData("kalimera@gmail.com kalimera ", "kalimera@gmail.com καλημέρα ")]
     [InlineData("www.spiti.gr/kalimera spiti ", "www.spiti.gr/kalimera σπίτι ")]
     [InlineData("kalimerr<a ", "καλημέρα ")]
+    [InlineData("κα<<kalimera ", "καλημέρα ")]
     [InlineData("kalimera😀 ", "καλημέρα😀 ")]
     public void Letters(string typed, string expected) => Assert.Equal(expected, Box().Type(typed).Text);
 
@@ -248,5 +249,123 @@ public class SoftKeyboardLayoutTests : IClassFixture<LayoutFixture>
         string rest = string.Concat(Enumerable.Range(0, 200).Select(n => n + " "))[..FieldText.Window];
         Assert.Equal((0, 1, "x"), new FieldText("ναι", ("x" + rest)[..FieldText.Window]).PassedByFix("ναι", rest));
         Assert.Null(new FieldText("ναι", rest).PassedByFix("ναι", rest));
+    }
+}
+
+/// <summary>Greeklish and the wrong keyboard at once.</summary>
+public class SoftKeyboardBothTests : IClassFixture<ConverterFixture>, IClassFixture<LayoutFixture>
+{
+    private static readonly AccentRestorer Accents = AccentRestorer.LoadEmbedded();
+    private readonly ConverterFixture _greeklish;
+    private readonly LayoutFixture _layout;
+    public SoftKeyboardBothTests(ConverterFixture greeklish, LayoutFixture layout) => (_greeklish, _layout) = (greeklish, layout);
+
+    private BothTyping Engine(bool undo = true) => new BothTyping(
+        new GreeklishTyping(new KeystrokeProcessor(_greeklish.Converter) { UndoAndKeepWords = undo }, _greeklish.Converter), _greeklish.Converter,
+        new LayoutTyping(new LayoutFixer(_layout.Lexicon, LayoutTyping.Keyboard) { SwitchKeyboard = false, PasswordBoxesAreKnown = true, UndoAndKeepWords = undo }, Accents));
+
+    private SoftBox Box(string text = "", bool undo = true) => new SoftBox(Engine(undo), text);
+
+    [Theory]
+    // Greeklish
+    [InlineData("Kalimera, ti kaneis? ", "Καλημέρα, τι κάνεις? ")]
+    [InlineData("euxaristw, 8elw na er8w ", "ευχαριστώ, θέλω να έρθω ")]
+    [InlineData("s'agapw ", "σ'αγαπώ ")]
+    [InlineData("kalimera\nkalimera\n", "καλημέρα\nκαλημέρα\n")]
+    [InlineData("(kalimera) ", "(καλημέρα) ")]
+    [InlineData("kalimerr<a ", "καλημέρα ")]
+    [InlineData("kalimera😀 ", "καλημέρα😀 ")]
+    // The wrong keyboard
+    [InlineData("Kalhmera ti kaneiw; ", "Καλημέρα τι κάνεις; ")]
+    [InlineData("ua uelv ", "θα θέλω ")]
+    [InlineData("kalhm;era to sp;iti ", "καλημέρα το σπίτι ")]
+    [InlineData("ηελλο\nηελλο\n", "hello\nhello\n")]
+    [InlineData("Κάνε μεργε στο βρανψη και στείλε μου το λινκ. ", "Κάνε merge στο branch και στείλε μου το link. ")]
+    // All in one line
+    [InlineData("kalimera kalhmera ηελλο ti kaneiw kaneis ", "καλημέρα καλημέρα hello τι κάνεις κάνεις ")]
+    [InlineData("Pame sto meeting ηελλο ", "Πάμε στο meeting hello ")]
+    // The words before tell which of two words it is
+    [InlineData("thelw na milaw ", "θέλω να μιλάω ")]
+    [InlineData("uelv na milaw ", "θέλω να μιλάς ")]
+    // A question mark, not an accent
+    [InlineData("ti kaneis;kala ", "τι κάνεις;καλά ")]
+    [InlineData("ti kaneis;esy ", "τι κάνεις;εσύ ")]
+    [InlineData("ti kaneis; ", "τι κάνεις; ")]
+    [InlineData("ti kaneis;|", "τι κάνεις;")]
+    [InlineData("ti kaneis;| kala ", "τι κάνεις; καλά ")]
+    [InlineData("ti kaneis;|<", "τι κάνεις")]
+    [InlineData("kalhm;|era ", "καλημέρα ")]
+    // Left as typed
+    [InlineData("hello, this is a test; yes. ", "hello, this is a test; yes. ")]
+    [InlineData("kalimera@gmail.com kalhmera@gmail.com kalimera ", "kalimera@gmail.com kalhmera@gmail.com καλημέρα ")]
+    [InlineData("www.spiti.gr/kalhmera spiti ", "www.spiti.gr/kalhmera σπίτι ")]
+    [InlineData("που πως ", "που πως ")]
+    [InlineData("Είναι ωραία; Ναι! ", "Είναι ωραία; Ναι! ")]
+    public void Letters(string typed, string expected) => Assert.Equal(expected, Box().Type(typed).Text);
+
+    [Theory]
+    [InlineData("kalimera <<", "kalimera")]
+    [InlineData("kalimera << ", "kalimera ")]
+    [InlineData("kaneiw << ", "kaneiw ")]
+    [InlineData("ηελλο << ", "ηελλο ")]
+    [InlineData("kalimera <<<<<<mera ", "καλημέρα ")] // put back, then changed after all
+    [InlineData("mou kalimera << kalhmera ", "μου kalimera καλημέρα ")]
+    public void BackspaceTwicePutsBackWhatWasTyped(string typed, string expected) => Assert.Equal(expected, Box().Type(typed).Text);
+
+    [Fact]
+    public void BackIntoAWord()
+    {
+        Assert.Equal("καλημέρ", Box(undo: false).Type("kalimera <<").Text);
+        Assert.Equal("καλημέρα ", Box(undo: false).Type("καλημέρα <<α ").Text);
+        Assert.Equal("hello there ", Box(undo: false).Type("hello <<o there ").Text);
+        Assert.Equal("καλημέρα ", Box("kali").Tap(2).Tap(4).Type("mera ").Text);
+    }
+
+    [Theory]
+    [InlineData("kalimera ")]
+    [InlineData("kalhm;era ti kaneiw ")]
+    [InlineData("ti kaneis;|")]
+    [InlineData("ti kaneis; ")]
+    [InlineData("ti kaneis;esy ")]
+    [InlineData("καλημέρα, τι κάνεις; ")]
+    [InlineData("ηελλο hello, ")]
+    [InlineData("kal;hm")]
+    public void DeletingEverythingStartsAfresh(string typed)
+    {
+        SoftBox box = Box(undo: false).Type(typed);
+        while (box.Text.Length > 0) box.Type("<");
+        Assert.Equal("Θέλω kalimera@site.gr καλημέρα ", box.Type("Uelv kalimera@site.gr kalimera ").Text);
+    }
+
+    [Fact]
+    public void PausesSwipesAndCorrections()
+    {
+        Assert.Equal("Καλημέρα φίλε μου", Box().Type("Kalimera| file| mou|").Text);
+        Assert.Equal("Καλημέρα, τι κάνεις", Box().Type("Kalhmera|, ti| kaneiw|").Text);
+        Assert.Equal("καλημέρα", Box().Type("kali|me|ra|").Text);
+        Assert.Equal("hello there ", Box().Type("ηελ|λο| τηερε| ").Text);
+        Assert.Equal("καλημέρα στο hello ", Box().Replace(0, "kalhmera ").Replace(0, "sto ").Replace(0, "ηελλο ").Text);
+        Assert.Equal("καλημέρα στο ", Box().Type("kalhmera").Replace(8, "Kalimera ").Type("sto ").Text);
+        Assert.Equal("κάνεις ", Box().Type("kaneis|").Replace(0, "kaneis ").Text);
+    }
+
+    [Fact]
+    public void SelectedTextIsConvertedWhole() =>
+        Assert.Equal("Καλημέρα, στείλε μου το link", TextFollower.Convert(Engine(), "Kalhmera, steile mou to λινκ"));
+
+    /// <summary>Having both on must not make either worse.</summary>
+    [Fact]
+    public void CommonWordsComeOutAsWithOneEngine()
+    {
+        using StreamReader list = new StreamReader(typeof(GreeklishConverter).Assembly.GetManifestResourceStream("GreekFlow.Core.el_freq.txt")!);
+        int alone = 0, both = 0;
+        for (int i = 0; i < 3000 && list.ReadLine() is string line; i++)
+        {
+            string word = line.Split(' ')[0];
+            if (GreeklishWriter.Write(word, GreeklishWriter.Style.Orthographic) is not string typed) continue;
+            if (_greeklish.Convert(typed) == word) alone++;
+            if (TextFollower.Convert(Engine(), "euxaristw " + typed) == "ευχαριστώ " + word) both++;
+        }
+        Assert.True(both >= alone, $"{both} of the common words came out right, {alone} with Greeklish alone");
     }
 }

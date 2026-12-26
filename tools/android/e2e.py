@@ -64,7 +64,7 @@ def wait_until(done, seconds):
 
 
 def start(mode, spelling=False):
-    """Opens the app afresh in this mode, with its service on, and waits for the dictionaries."""
+    """Opens the app afresh with these fixes on, with its service on, and waits for the dictionaries."""
     # Android turns a service off when its app is stopped, but an emulator that has just started may take half a minute
     # to do so. Wait for it, or it would turn off the service of the app opened next.
     turn_on()
@@ -187,8 +187,26 @@ clear()
 touch("kalhmera sto spiti ")
 check("wrong keyboard, on-screen keyboard", "Καλημέρα στο σπίτι ", 1)
 
+# Both at once, as the app comes.
+start("Greeklish+KeyboardFix")
+screenshot("10-both")
+tap_box()
+keys("kalimera, ti kaneis hello ")
+check("both, greeklish", "καλημέρα, τι κάνεις hello ", 1)
+clear()
+keys("kalhm;era ti kaneiw ")
+check("both, wrong keyboard", "καλημέρα τι κάνεις ", 1)
+clear()
+keys("ti kaneis;")
+check("both, a question mark after a pause", "τι κάνεις;", 2)
+clear()
+# Not "euxaristw": the keyboard would learn it, and correct the mistake in it below by itself.
+touch("uelv spiti kaneiw")
+check("both, on-screen keyboard", "Θέλω σπίτι κάνεις", 2)
+clear()
+
 # Spelling. No Greek keyboard on the emulator, so in Greeklish: a mistake in the word, then one Backspace.
-start("Greeklish", spelling=True)
+start("Greeklish+KeyboardFix", spelling=True)
 tap_box()
 keys("kalhemra ")
 check("spelling", "καλημέρα ", 1)

@@ -195,14 +195,16 @@ namespace GreekFlow.Core.SoftKeyboard
         /// </summary>
         public Fix? FinishWord()
         {
-            if (_seen == null || _early != null || _heldSemicolon || !_engine.IsInWord) return null;
+            if (_seen == null || _early != null || !_engine.IsInWord) return null;
             if (_seen.After.Length > 0 && IsWordChar(_seen.After[0])) return null;
             string text = _seen.Before;
-            int start = WordStart(text, text.Length);
-            if (text.Length - start < 2) return null; // one letter may be the start of anything
+            int end = text.Length - (_heldSemicolon ? 1 : 0); // "ti kaneis;" and nothing after it: a question mark
+            int start = WordStart(text, end);
+            if (end - start < 2) return null; // one letter may be the start of anything
+            _heldSemicolon = false;
 
             _engine.Paused = true;
-            string? work = Feed(text + " ", text.Length);
+            string? work = Feed(text + " ", end);
             _engine.Paused = false;
             if (work == null) return null;
             string fixedText = work[..^1];
