@@ -126,15 +126,7 @@ namespace GreekFlow.Core.SoftKeyboard
                         from = was.Length - shown.Length;
                         work = text[..from] + typed + added;
                     }
-                    else if (added[0] == ' ')
-                    {
-                        from++; // the engine has had this space already
-                        if (_engine.Resume() is Fix rest && rest.Erase <= from)
-                        {
-                            work = work[..(from - rest.Erase)] + rest.Insert + work[from..];
-                            from += rest.Insert.Length - rest.Erase;
-                        }
-                    }
+                    else if (added[0] == ' ') from++; // the engine has had this space already
                     else _engine.Backspace();
                 }
                 else _engine.Reset();
@@ -203,9 +195,7 @@ namespace GreekFlow.Core.SoftKeyboard
             if (end - start < 2) return null; // one letter may be the start of anything
             _heldSemicolon = false;
 
-            _engine.Paused = true;
             string? work = Feed(text + " ", end);
-            _engine.Paused = false;
             if (work == null) return null;
             string fixedText = work[..^1];
             int same = CommonPrefix(text, fixedText);
@@ -227,9 +217,7 @@ namespace GreekFlow.Core.SoftKeyboard
             if (_early != null)
             {
                 _early = null;
-                // The space the engine was given early. If that alone undoes the fix, the Backspace has deleted a letter too.
-                if (_engine.Backspace() is Fix undo && undo.Erase > 0 && undo.Erase - 1 <= text.Length)
-                    return Finish(text, text[..^(undo.Erase - 1)] + undo.Insert, _seen!);
+                _engine.Backspace(); // the space the engine was given early
             }
             if (_engine.Backspace() is not Fix fix || fix.Erase < 0 || fix.Erase > text.Length) return null;
             return Finish(text, text[..^fix.Erase] + fix.Insert, _seen!);
@@ -238,7 +226,6 @@ namespace GreekFlow.Core.SoftKeyboard
         /// <summary>Gives the engine the characters from <paramref name="from"/> on. Returns the text with its fixes.</summary>
         private string? Feed(string text, int from)
         {
-            _engine.Follows(text.AsSpan(0, Math.Min(from, text.Length)));
             for (int i = from; i < text.Length; i++)
             {
                 char c = text[i];

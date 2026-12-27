@@ -64,7 +64,8 @@ namespace GreekFlow.Core.SoftKeyboard
             }
 
             if (!action.Swallow) return null;
-            string text = _accents?.Restore(action.Text) ?? action.Text;
+            // Greek typed as Greek ("στισ", which only gets its ς) keeps its accents as typed: this fixes the language, not the spelling.
+            string text = _language == KeyboardLanguage.English ? _accents?.Restore(action.Text) ?? action.Text : action.Text;
             string insert = text.Replace(UnknownText, c) + (action.ReplayKey ? c : "") + (action.PressEnter ? "\n" : "");
             return new Fix(action.Backspaces + 1, insert);
         }

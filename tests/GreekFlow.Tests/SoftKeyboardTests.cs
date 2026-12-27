@@ -185,6 +185,7 @@ public class SoftKeyboardLayoutTests : IClassFixture<LayoutFixture>
     [InlineData("«ηελλο» ", "«hello» ")]
     [InlineData("ηελλο\nηελλο\n", "hello\nhello\n")]
     [InlineData("που πως ", "που πως ")]
+    [InlineData("θα ερθω αυριο στισ 8 ", "θα ερθω αυριο στις 8 ")]
     public void Letters(string typed, string expected) => Assert.Equal(expected, Box().Type(typed).Text);
 
     [Fact]
@@ -347,6 +348,28 @@ public class SoftKeyboardBothTests : IClassFixture<ConverterFixture>, IClassFixt
         Assert.Equal("καλημέρα στο hello ", Box().Replace(0, "kalhmera ").Replace(0, "sto ").Replace(0, "ηελλο ").Text);
         Assert.Equal("καλημέρα στο ", Box().Type("kalhmera").Replace(8, "Kalimera ").Type("sto ").Text);
         Assert.Equal("κάνεις ", Box().Type("kaneis|").Replace(0, "kaneis ").Text);
+    }
+
+    /// <summary>Greek typed as Greek is not touched, mistakes and all: only the language is fixed.</summary>
+    [Theory]
+    [InlineData("Γράφει ό,τι να 'ναι. ")]
+    [InlineData("Ελα ρε που εισαι, τι λεει; ")]
+    [InlineData("καληέμρα πιστεύο οτι εισε εδω ")]
+    [InlineData("ΚΑΛΗΜΕΡΑ ΣΕ ΟΛΟΥΣ ")]
+    [InlineData("τεσπα, τλκ δεν ξερω| ")]
+    public void GreekIsLeftAsTyped(string typed) => Assert.Equal(typed.Replace("|", ""), Box().Type(typed).Text);
+
+    [Fact]
+    public void GreekWordsAreNotTakenForEnglish()
+    {
+        using StreamReader list = new StreamReader(typeof(GreeklishConverter).Assembly.GetManifestResourceStream("GreekFlow.Core.el_freq.txt")!);
+        List<string> changed = [];
+        for (int i = 0; i < 20000 && list.ReadLine() is string line; i++)
+        {
+            string text = "και " + line.Split(' ')[0];
+            if (TextFollower.Convert(Engine(), text) != text) changed.Add(text);
+        }
+        Assert.True(changed.Count <= 10, string.Join(", ", changed)); // τοπ (top), ποστ (post)…
     }
 
     [Fact]

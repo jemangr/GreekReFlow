@@ -1,7 +1,6 @@
 using GreekFlow.Core;
 using GreekFlow.Core.Layouts;
 using GreekFlow.Core.SoftKeyboard;
-using GreekFlow.Core.Spelling;
 
 // GreekReFlow for Android
 // Copyright (C) 2026 Efstathios Tsasakos and contributors
@@ -14,7 +13,6 @@ namespace GreekFlow.Droid
     {
         private static Task<GreeklishConverter>? _loadingGreeklish;
         private static Task<(LayoutLexicon Lexicon, AccentRestorer Accents)>? _loadingKeyboardFix;
-        private static Task<SpellingCorrector>? _loadingSpelling;
 
         /// <summary>
         /// Makes an engine for what is turned on, with the user's settings as they are now. Call on the main thread; the
@@ -24,10 +22,8 @@ namespace GreekFlow.Droid
         {
             Task<GreeklishConverter>? greeklish = Load(ref _loadingGreeklish, Settings.Greeklish, LoadGreeklish);
             Task<(LayoutLexicon Lexicon, AccentRestorer Accents)>? keyboardFix = Load(ref _loadingKeyboardFix, Settings.KeyboardFix, LoadKeyboardFix);
-            Task<SpellingCorrector>? spelling = Load(ref _loadingSpelling, Settings.Spelling, LoadSpelling);
             GreeklishConverter? converter = greeklish == null ? null : await greeklish;
             (LayoutLexicon Lexicon, AccentRestorer Accents)? layouts = keyboardFix == null ? null : await keyboardFix;
-            SpellingCorrector? corrector = spelling == null ? null : await spelling;
 
             Action<string>? keep = null; // tells the engines to leave a word alone
             GreeklishTyping? greeklishTyping = converter == null ? null : Greeklish(converter, word => keep?.Invoke(word));
@@ -41,25 +37,13 @@ namespace GreekFlow.Droid
                 layoutTyping = new LayoutTyping(fixer, accents);
             }
 
-            ITypingEngine engine = greeklishTyping != null && layoutTyping != null ? new BothTyping(greeklishTyping, converter!, layoutTyping)
+            return greeklishTyping != null && layoutTyping != null ? new BothTyping(greeklishTyping, converter!, layoutTyping)
                 : greeklishTyping ?? layoutTyping ?? (ITypingEngine)new NoTyping();
-            if (corrector == null) return engine;
-            SpellingTyping spellingTyping = new SpellingTyping(engine, corrector, Settings.KeptWords);
-            spellingTyping.WordKeptAsTyped += word => { Settings.KeepWord(word); keep?.Invoke(word); };
-            return spellingTyping;
         }
 
         /// <summary>Starts loading what is turned on, unless that was done, and lets go of what isn't.</summary>
         private static Task<T>? Load<T>(ref Task<T>? loading, bool on, Func<T> load) =>
             loading = !on ? null : loading is { IsFaulted: false } ? loading : Task.Run(load);
-
-        private static SpellingCorrector LoadSpelling()
-        {
-            SpellingCorrector corrector = SpellingCorrector.LoadEmbedded();
-            for (int i = 0; i < 30; i++) corrector.Correct("καληέμρα"); // as in WarmUp
-            ReleaseLoadingMemory();
-            return corrector;
-        }
 
         private static GreeklishConverter LoadGreeklish()
         {
