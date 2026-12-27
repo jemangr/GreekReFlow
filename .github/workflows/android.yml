@@ -1,0 +1,77 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Android build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install .NET for Android
+        run: |
+          # The runner also has newer SDKs: use 10, as the project does.
+          echo '{"sdk":{"version":"10.0.100","rollForward":"latestFeature"}}' > global.json
+          dotnet workload install android
+      # Signed with a throwaway key each time: a release needs one kept safe, or updates won't install over it.
+      - name: Build for phones
+        run: dotnet publish src/GreekReFlow.Android -c Release -o publish -p:AndroidSdkDirectory=$ANDROID_HOME
+      - name: Build for the emulator
+        run: dotnet publish src/GreekReFlow.Android -c Release -p:Emulator=true -o publish-x64 -p:AndroidSdkDirectory=$ANDROID_HOME
+      - run: ls -la publish publish-x64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GreekReFlow-android
+          path: publish/*.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GreekReFlow-android-emulator
+          path: publish-x64/*-Signed.apk
+
+  emulator:
+    name: Type on Android ${{ matrix.api }}
+    needs: apk
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [33, 36] # the first one it runs on, and a recent one
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: GreekReFlow-android-emulator
+          path: apk
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          script: mkdir -p results && python3 tools/android/e2e.py apk/*.apk results
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-android-${{ matrix.api }}
+          path: results/

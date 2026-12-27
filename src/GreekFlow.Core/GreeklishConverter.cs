@@ -264,6 +264,18 @@ namespace GreekFlow.Core
             return (greek, _englishRank.TryGetValue(typed, out int rank) ? rank : null);
         }
 
+        /// <summary>
+        /// How likely a Greek word is, on the scale words are picked by: ln(1 + frequency), less what its spelling differs
+        /// from <paramref name="typed"/>, if given.
+        /// </summary>
+        internal double Likelihood(string greek, string? typed = null)
+        {
+            string word = greek.ToLowerInvariant();
+            double distance = typed != null && BestMatch(CandidateGenerator.Generate(typed.ToLowerInvariant()), _greek) is Match match
+                && match.Word == word ? match.Distance : 0;
+            return Math.Log(1 + _frequency.GetValueOrDefault(word)) - EditPenalty * distance;
+        }
+
         internal int? GreekRank(string word) => _greekRank.TryGetValue(word, out int rank) ? rank : null;
 
         /// <summary>

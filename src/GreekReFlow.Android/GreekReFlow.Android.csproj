@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Android app: an accessibility service that fixes words typed with whatever keyboard the phone has. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <!-- 13: the first where a service can edit text as a keyboard does. -->
+    <SupportedOSPlatformVersion>33</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>GreekFlow.Droid</RootNamespace>
+    <AssemblyName>GreekReFlow.Android</AssemblyName>
+    <ApplicationId>io.github.jemangr.greekreflow</ApplicationId>
+    <ApplicationTitle>GreekReFlow</ApplicationTitle>
+    <Version>1.3.3.5</Version>
+    <ApplicationDisplayVersion>1.3.3.5</ApplicationDisplayVersion>
+    <!-- Goes up with every release: Android only installs a higher one over a lower one. -->
+    <ApplicationVersion>10308</ApplicationVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <!-- Phones: arm64, and older arm. For an emulator on a computer: -p:Emulator=true -->
+    <RuntimeIdentifiers>android-arm64;android-arm</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(Emulator)' == 'true'">android-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <!-- tools/android/e2e.py reads the app's own try-it box from the log. Never in the app people get. -->
+  <PropertyGroup Condition="'$(Emulator)' == 'true'">
+    <DefineConstants>$(DefineConstants);E2E</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../GreekFlow.Core/GreekFlow.Core.csproj" />
+  </ItemGroup>
+
+</Project>
