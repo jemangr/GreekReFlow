@@ -11,19 +11,28 @@
 
 <p align="center">
   <a href="https://github.com/Joji228/GreekReFlow/releases/download/v1.3.3/GreekReFlow-1.3.3-win-x64.zip"><img src="https://img.shields.io/badge/%CE%9B%CE%97%CE%A8%CE%97%20%CE%93%CE%99%CE%91%20WINDOWS-v1.3.3-2563eb?style=for-the-badge&logo=windows&logoColor=white" alt="Λήψη του GreekReFlow 1.3.3 για Windows"></a>
+  <a href="https://github.com/jemangr/GreekReFlow/releases/latest/download/GreekReFlow.apk"><img src="https://img.shields.io/badge/%CE%9B%CE%97%CE%A8%CE%97%20%CE%93%CE%99%CE%91-ANDROID-16a34a?style=for-the-badge&logo=android&logoColor=white" alt="Λήψη του GreekReFlow για Android"></a>
 </p>
 
 <p align="center">
   <img src="docs/hero.svg" width="720" alt="Μικτά ελληνικά και αγγλικά, γραμμένα με το πληκτρολόγιο στη λάθος γλώσσα, διορθώνονται λέξη προς λέξη την ώρα που γράφονται">
 </p>
 
-## Λήψη
+## Λήψη για PC
 
 1. Πατήστε **Λήψη για Windows** πιο πάνω.
 2. Αποσυμπιέστε το zip και ανοίξτε το **GreekReFlow-1.3.3.exe** (το όνομα λέει την έκδοση). Χωρίς εγκατάσταση, χωρίς λογαριασμό.
 3. Ένας σύντομος οδηγός σας ρωτά τι θέλετε. Μετά μένει στη γωνία της γραμμής εργασιών, ως **α**.
 
 <sub>Αν τα Windows πουν «άγνωστος εκδότης» (το αρχείο δεν έχει ψηφιακή υπογραφή): <b>Περισσότερες πληροφορίες → Εκτέλεση οπωσδήποτε</b>.</sub>
+
+## Λήψη για Android
+
+1. Πατήστε **Λήψη για Android** πιο πάνω, από το κινητό (Android 13 και νεότερο). Κατεβαίνει πάντα η τελευταία έκδοση, ως **GreekReFlow.apk**.
+2. Ανοίξτε το αρχείο. Αν το κινητό ρωτήσει, επιτρέψτε την εγκατάσταση από τον browser σας.
+3. Ανοίξτε την εφαρμογή και ακολουθήστε τα βήματα για την άδεια Προσβασιμότητας. Αν το Android γράψει «Περιορισμένη ρύθμιση», η εφαρμογή δείχνει τι να πατήσετε.
+
+Διορθώνει ό,τι γράφετε σε κάθε εφαρμογή, με το πληκτρολόγιο που ήδη έχετε: Greeklish (`kalimera` → καλημέρα) και λάθος γλώσσα πληκτρολογίου (`ηελλο` → hello), και τα δύο μαζί. Η εφαρμογή δεν έχει πρόσβαση στο internet, οπότε ό,τι γράφετε δεν φεύγει από το κινητό. Για νέα έκδοση: **Λήψη της τελευταίας έκδοσης** μέσα στην εφαρμογή.
 
 ## Τι κάνει
 
@@ -72,5 +81,7 @@ dotnet test tests/GreekFlow.Tests
 [GPLv3](LICENSE). Συχνότητες λέξεων από το [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0). Το γράμμα του εικονιδίου από τη γραμματοσειρά [Inter](https://rsms.me/inter/) (OFL).
 
 ## Ευχαριστίες
+
+Το GreekReFlow είναι δουλειά του [**Joji228**](https://github.com/Joji228/GreekReFlow). Η έκδοση για Android χρησιμοποιεί τη δική του μηχανή.
 
 Το GreekReFlow βασίζεται στο [**GreekFlow**](https://github.com/Tsasa2002/GreekFlow) του **Efstathios Tsasakos**, που δημιούργησε την αρχική εφαρμογή και τη μηχανή Greeklish. Ευχαριστούμε που το έφτιαξε και το μοιράστηκε ως ανοιχτό κώδικα.

@@ -53,6 +53,13 @@ namespace GreekFlow.Droid
         public static string Save => T("Αποθήκευση", "Save");
         public static string Cancel => T("Άκυρο", "Cancel");
 
+        public static string UpdateHeading => T("ΕΝΗΜΕΡΩΣΗ", "UPDATE");
+        public static string Update => T("Λήψη της τελευταίας έκδοσης", "Download the latest version");
+        public static string UpdateDetail(string version) => T(
+            $"Έχετε την {version}. Κατεβαίνει με τον browser σας, γιατί η εφαρμογή δεν έχει πρόσβαση στο internet. Μετά ανοίξτε το αρχείο: μπαίνει πάνω από την παλιά έκδοση και οι ρυθμίσεις σας μένουν.",
+            $"You have {version}. Your browser downloads it, because the app has no internet access. Then open the file: it installs over the old version and your settings stay.");
+        public static string NoBrowser => T("Δεν βρέθηκε browser. Η λήψη είναι εδώ: ", "No browser found. The download is here: ");
+
         public static string TipsHeading => T("ΚΑΛΟ ΝΑ ΞΕΡΕΤΕ", "GOOD TO KNOW");
         public static string Tips => T(
             "• Γρήγορη παύση: προσθέστε το πλακίδιο GreekReFlow στις γρήγορες ρυθμίσεις (σύρετε από πάνω → μολύβι).\n\n• Ήδη γραμμένο κείμενο: επιλέξτε το και πατήστε GreekReFlow στο μενού (ίσως μέσα στο ⋮).\n\n• Αν το πληκτρολόγιο «διορθώνει» τα Greeklish σε αγγλικές λέξεις, κλείστε την αυτόματη διόρθωση στις ρυθμίσεις του.\n\n• Κωδικοί, e-mail και διευθύνσεις web μένουν όπως είναι.",

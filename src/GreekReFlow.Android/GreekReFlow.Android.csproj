@@ -12,10 +12,10 @@
     <AssemblyName>GreekReFlow.Android</AssemblyName>
     <ApplicationId>io.github.jemangr.greekreflow</ApplicationId>
     <ApplicationTitle>GreekReFlow</ApplicationTitle>
-    <Version>1.3.3.4</Version>
-    <ApplicationDisplayVersion>1.3.3.4</ApplicationDisplayVersion>
+    <Version>1.3.3.5</Version>
+    <ApplicationDisplayVersion>1.3.3.5</ApplicationDisplayVersion>
     <!-- Goes up with every release: Android only installs a higher one over a lower one. -->
-    <ApplicationVersion>10307</ApplicationVersion>
+    <ApplicationVersion>10308</ApplicationVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>

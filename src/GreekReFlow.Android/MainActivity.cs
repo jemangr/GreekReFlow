@@ -114,10 +114,13 @@ namespace GreekFlow.Droid
             Row(lists, L.KeptWords, null, null, EditKeptWords);
             Row(lists, L.ExcludedApps, null, null, PickExcludedApps);
 
+            string version = PackageManager!.GetPackageInfo(PackageName!, PackageManager.PackageInfoFlags.Of(0L))!.VersionName!;
+            Heading(page, L.UpdateHeading);
+            Row(Card(page), L.Update, L.UpdateDetail(version), null, DownloadUpdate);
+
             Heading(page, L.TipsHeading);
             Card(page).AddView(Label(L.Tips, 14, Ink));
 
-            string version = PackageManager!.GetPackageInfo(PackageName!, PackageManager.PackageInfoFlags.Of(0L))!.VersionName!;
             TextView about = Label(L.About(version), 12, Muted);
             about.SetPadding(Dp(4), Dp(20), Dp(4), 0);
             page.AddView(about);
@@ -154,6 +157,18 @@ namespace GreekFlow.Droid
             _status.AddView(Spaced(Label(L.SetupRestricted, 13, Muted), 16));
             _status.AddView(Spaced(Button(L.SetupAppInfo, () => StartActivity(new Intent(Android.Provider.Settings.ActionApplicationDetailsSettings,
                 Android.Net.Uri.Parse("package:" + PackageName))), filled: false), 8));
+        }
+
+        // ---- Updates ----
+
+        /// <summary>Always the latest version: every Android release has the file by this name.</summary>
+        private const string LatestApk = "https://github.com/jemangr/GreekReFlow/releases/latest/download/GreekReFlow.apk";
+
+        /// <summary>The browser downloads it: this app has no internet permission, so it can't look for a new version itself.</summary>
+        private void DownloadUpdate()
+        {
+            try { StartActivity(new Intent(Intent.ActionView, Android.Net.Uri.Parse(LatestApk))); }
+            catch (ActivityNotFoundException) { Toast.MakeText(this, L.NoBrowser + LatestApk, ToastLength.Long)!.Show(); }
         }
 
         // ---- The lists ----
