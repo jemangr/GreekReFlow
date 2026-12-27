@@ -30,16 +30,5 @@ namespace GreekFlow.Core.SoftKeyboard
 
         /// <summary>A Backspace that has already deleted its character. The fix is what remains to be done.</summary>
         Fix? Backspace();
-
-        /// <summary>What is in the text before the next character, for an engine that hasn't followed it from its start.</summary>
-        void Follows(ReadOnlySpan<char> before) { }
-
-        /// <summary>The space being typed is not the user's: the typing only paused, and the word may go on.</summary>
-        bool Paused { set { } }
-
-        /// <summary>
-        /// After a pause the user typed the space the engine had already been given: the word is finished after all.
-        /// </summary>
-        Fix? Resume() => null;
     }
 }

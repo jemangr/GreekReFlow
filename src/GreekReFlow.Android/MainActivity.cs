@@ -97,12 +97,10 @@ namespace GreekFlow.Droid
                 Settings.Greeklish = wanted.Contains("Greeklish");
                 Settings.KeyboardFix = wanted.Contains("KeyboardFix");
             }
-            if (Intent?.HasExtra("spelling") == true) Settings.Spelling = Intent.GetBooleanExtra("spelling", false);
 #endif
             void ShowHint() => _try.Hint = !Settings.KeyboardFix ? L.TryHintGreeklish : !Settings.Greeklish ? L.TryHintKeyboard : L.TryHintBoth;
             Option(modes, L.ModeGreeklish, L.ModeGreeklishDetail, Settings.Greeklish, on => { Settings.Greeklish = on; ShowHint(); });
             Option(modes, L.ModeKeyboardFix, L.ModeKeyboardFixDetail, Settings.KeyboardFix, on => { Settings.KeyboardFix = on; ShowHint(); });
-            Option(modes, L.Spelling, L.SpellingDetail, Settings.Spelling, on => Settings.Spelling = on);
             ShowHint();
 
             Heading(page, L.OptionsHeading);
