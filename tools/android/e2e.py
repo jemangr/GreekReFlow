@@ -139,6 +139,11 @@ clear()
 keys("hello email@site.com ")
 check("english and addresses stay", "hello email@site.com ")
 clear()
+# The emulator's keyboard stops for half a second soon after its first taps, while it is still loading, and loses those
+# made meanwhile. Nobody types that soon after a phone starts: let it get over with.
+touch("kalimera, ti kaneis ")
+time.sleep(5)
+clear()
 # On the on-screen keyboard. It starts with a capital.
 touch("kalimera, ti kaneis ")
 check("greeklish, on-screen keyboard", "Καλημέρα, τι κάνεις ", 1)
