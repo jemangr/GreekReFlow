@@ -161,8 +161,8 @@ namespace GreekFlow.Droid
 
         // ---- Updates ----
 
-        /// <summary>Always the latest version: every Android release has the file by this name.</summary>
-        private const string LatestApk = "https://github.com/jemangr/GreekReFlow/releases/latest/download/GreekReFlow.apk";
+        /// <summary>Always the latest version: the file on the "downloads" branch is replaced by each new one.</summary>
+        private const string LatestApk = "https://github.com/jemangr/GreekReFlow/raw/downloads/GreekReFlow.apk";
 
         /// <summary>The browser downloads it: this app has no internet permission, so it can't look for a new version itself.</summary>
         private void DownloadUpdate()

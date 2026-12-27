@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/Joji228/GreekReFlow/releases/download/v1.3.3/GreekReFlow-1.3.3-win-x64.zip"><img src="https://img.shields.io/badge/%CE%9B%CE%97%CE%A8%CE%97%20%CE%93%CE%99%CE%91%20WINDOWS-v1.3.3-2563eb?style=for-the-badge&logo=windows&logoColor=white" alt="Λήψη του GreekReFlow 1.3.3 για Windows"></a>
-  <a href="https://github.com/jemangr/GreekReFlow/releases/latest/download/GreekReFlow.apk"><img src="https://img.shields.io/badge/%CE%9B%CE%97%CE%A8%CE%97%20%CE%93%CE%99%CE%91-ANDROID-16a34a?style=for-the-badge&logo=android&logoColor=white" alt="Λήψη του GreekReFlow για Android"></a>
+  <a href="https://github.com/jemangr/GreekReFlow/raw/downloads/GreekReFlow.apk"><img src="https://img.shields.io/badge/%CE%9B%CE%97%CE%A8%CE%97%20%CE%93%CE%99%CE%91-ANDROID-16a34a?style=for-the-badge&logo=android&logoColor=white" alt="Λήψη του GreekReFlow για Android"></a>
 </p>
 
 <p align="center">
