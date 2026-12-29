@@ -129,6 +129,25 @@ namespace GreekFlow.Core
         };
 
         /// <summary>
+        /// Words newer than el.txt and the subtitles, loanwords, and spoken forms written as one word ("πάρτο").
+        /// Not λινκ, λαπτοπ: on the Greek keyboard those are "link", "laptop".
+        /// </summary>
+        public static readonly string[] ModernGreek =
+        {
+            "κορονοϊός", "κορονοϊού", "κορονοϊό", "κορωνοϊός", "κορωνοϊού", "κορωνοϊό", "λοκντάουν", "τηλεργασία",
+            "τηλεκπαίδευση", "τηλεκπαίδευσης", "ιστότοπος", "ιστότοπο", "ιστότοπου", "ιστότοποι", "κρυπτονόμισμα",
+            "κρυπτονομίσματα", "κρυπτονομισμάτων", "ποστάρω", "ποστάρεις", "ποστάρει", "ποστάρουν", "πόσταρα", "πόσταρε",
+            "ποστάρισα", "ποστάρισμα", "σκρολάρω", "σκρολάρεις", "σκρολάρει", "γκουγκλάρω", "γκουγκλάρεις", "γκουγκλάρει",
+            "γκούγκλαρε", "ινφλουένσερ", "ποντκάστ", "σέλφι", "χάσταγκ", "τρολ", "τρολάρω", "τρολάρεις", "τρολάρει",
+            "τρολάρουν", "τρολάρισμα", "σάιτ", "μέιλ", "ιμέιλ", "τάμπλετ", "ντρόουν", "πάουερμπανκ", "τσατ",
+            "τσατάρω", "λάικ", "βιντεοκλήση", "βιντεοκλήσεις", "ενσυναίσθηση", "ενσυναίσθησης", "συμπερίληψη",
+            "συμπερίληψης", "γυναικοκτονία", "γυναικοκτονίες", "γυναικοκτονίας", "γυναικοκτονιών", "χάκερ", "χακάρω",
+            "χακάρει", "χάκαρε", "χάκαραν", "χακάρισμα", "κουλ", "φραπές", "φραπέ", "φραπέδες", "φρέντο", "ντελίβερι",
+            "πιτόγυρο", "πιτόγυρα", "όκεϊ", "ντάξει", "τέσπα", "πάρτο", "πάρτα", "κάντο", "κάντα", "δώστο", "δώστα",
+            "πέστο", "φέρτο", "φέρτα", "βάλτα", "ηλεκτροκίνητο",
+        };
+
+        /// <summary>
         /// Everyday Greek words that are always in the dictionary, even if el.txt lacks them.
         /// </summary>
         public static readonly string[] CoreGreekWords =
@@ -190,6 +209,18 @@ namespace GreekFlow.Core
             "gmail", "hotmail", "outlook", "yahoo", "viber", "whatsapp", "messenger", "skype", "discord", "slack",
             "zoom", "teams", "tiktok", "instagram", "insta", "facebook", "fb", "twitter", "youtube", "netflix",
             "spotify", "google", "iphone", "ipad", "android",
+            // developer tools and newer technology
+            "chatgpt", "openai", "copilot", "gemini", "blockchain", "nft", "nfts", "macos", "ubuntu", "linux", "python",
+            "javascript", "typescript", "docker", "kubernetes", "nginx", "chmod", "grep", "mkdir", "sudo", "postgres",
+            "mysql", "redis", "frontend", "backend", "fullstack", "async", "refactor", "rebase", "webhook", "wordpress",
+            "plugin", "plugins", "widget", "template", "templates", "screenshot", "screenshots", "vpn", "sms", "otp",
+            "iban", "nfc", "qr", "captcha",
+            // apps, brands and shops
+            "figma", "canva", "trello", "asana", "revolut", "paypal", "skroutz", "efood", "analytics", "dashboard",
+            "newsletter", "firefox", "mozilla", "chrome", "photoshop", "pinterest", "linkedin", "reddit", "snapchat",
+            "twitch", "roblox", "fortnite", "minecraft", "aliexpress", "temu", "shein", "vinted", "ebay", "amazon",
+            "taxisnet", "vodafone", "cosmote", "samsung", "huawei", "xiaomi", "sony", "nvidia", "amd", "bmw", "disney",
+            "hbo", "onedrive", "icloud", "dropbox", "webex", "powerbank", "earbuds", "hotspot", "excel", "powerpoint",
             // everyday borrowings
             "email", "covid", "crypto", "bitcoin", "emoji", "selfie", "link", "post", "story", "like", "likes", "chat", "cv",
         };
