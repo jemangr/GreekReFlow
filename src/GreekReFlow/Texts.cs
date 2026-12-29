@@ -178,8 +178,8 @@ namespace GreekFlow
               "Passwords: what you type into an empty box and end with Enter or Tab is left alone, and so are words with numbers and e-mail or web addresses.") +
             (hotkey != null ? T($" Για σιγουριά, πατήστε πρώτα {hotkey}.", $" To be sure, press {hotkey} first.") : "") + "\n" +
             T("Ό,τι γράφετε δεν φεύγει ποτέ από τον υπολογιστή σας. Ρυθμίσεις: κλικ στο α.", "Your typing never leaves your PC. Settings: click the α in the tray.");
-        public static string HelpGreeklishNote => T("Αγγλικές λέξεις και ονόματα μένουν όπως είναι. Ό,τι γράφετε δεν φεύγει ποτέ από τον υπολογιστή σας.\nΡυθμίσεις: κλικ στο α.",
-            "English words and names are left alone. Your typing never leaves your PC.\nSettings: click the α in the tray.");
+        public static string HelpGreeklishNote => T("Αγγλικές λέξεις, κωδικοί, e-mail και διευθύνσεις μένουν όπως είναι. Ό,τι γράφετε δεν φεύγει ποτέ από τον υπολογιστή σας.\nΡυθμίσεις: κλικ στο α.",
+            "English words, passwords, e-mail and web addresses are left alone. Your typing never leaves your PC.\nSettings: click the α in the tray.");
         public static string AboutWhat => T("Διορθώνει λέξεις που γράφτηκαν με το πληκτρολόγιο στη λάθος γλώσσα (ελληνικά ή αγγλικά) και μπορεί να μετατρέπει τα Greeklish σε ελληνικά. Όλα γίνονται στον υπολογιστή σας.",
             "Fixes words typed with the keyboard on the wrong language (Greek or English), and can turn Greeklish into Greek. Everything happens on your PC.");
         public static string AboutCredits => T(
@@ -232,9 +232,9 @@ namespace GreekFlow
         public static string ExcludedAppsHeader => T(
             "# Προγράμματα όπου το GreekReFlow μένει ανενεργό, ένα όνομα προγράμματος ανά γραμμή (με ή χωρίς .exe).\n" +
             "# Υπάρχει και το «Ανενεργό στο…» στο μενού του α. Ισχύει μόλις αλλάξετε πρόγραμμα. Για παράδειγμα:\n" +
-            "# WindowsTerminal\n# Code\n# KeePassXC\n",
+            "# Code\n# Photoshop\n",
             "# Apps where GreekReFlow stays off, one program name per line (with or without .exe).\n" +
             "# You can also use \"Keep off in…\" in the tray menu. Changes apply when you switch apps. For example:\n" +
-            "# WindowsTerminal\n# Code\n# KeePassXC\n");
+            "# Code\n# Photoshop\n");
     }
 }

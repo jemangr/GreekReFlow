@@ -70,6 +70,14 @@ namespace GreekFlow.Core
     /// <summary>The apps where GreekFlow is off, re-read when the file changes.</summary>
     public sealed class ExcludedApps
     {
+        /// <summary>Terminals and password managers: in the list from the start.</summary>
+        public static readonly string[] OffAtFirst =
+        {
+            "WindowsTerminal", "OpenConsole", "conhost", "cmd", "powershell", "pwsh", "wsl", "bash", "mintty", "alacritty",
+            "wezterm-gui", "putty", "kitty", "Hyper", "Tabby", "MobaXterm",
+            "KeePass", "KeePassXC", "Bitwarden", "1Password",
+        };
+
         private readonly string _path;
         private HashSet<string> _names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private DateTime _lastWrite = DateTime.MinValue;
