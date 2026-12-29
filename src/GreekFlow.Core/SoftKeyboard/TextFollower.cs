@@ -220,7 +220,9 @@ namespace GreekFlow.Core.SoftKeyboard
                 _early = null;
                 _engine.Backspace(); // the space the engine was given early
             }
-            if (_engine.Backspace() is not Fix fix || fix.Erase < 0 || fix.Erase > text.Length) return null;
+            Fix? back = _engine.Backspace();
+            if (text.Length == 0) StartOver(); // all deleted: what comes next is a new text, not a word typed again
+            if (back is not Fix fix || fix.Erase < 0 || fix.Erase > text.Length) return null;
             return Finish(text, text[..^fix.Erase] + fix.Insert, _seen!);
         }
 
@@ -236,6 +238,7 @@ namespace GreekFlow.Core.SoftKeyboard
                     if (i + 1 == text.Length) { _heldSemicolon = true; break; }
                     accent = char.IsAsciiLetter(text[i + 1]);
                 }
+                if (i > 0 && text[i - 1] == ' ' && IsWordChar(c)) _engine.GoOnAfter(text.AsSpan(0, i));
                 if (_engine.Type(c, accent) is not Fix fix) continue;
                 int start = i + 1 - fix.Erase;
                 if (start < 0) { StartOver(); return null; }
