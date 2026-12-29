@@ -15,8 +15,8 @@ jobs:
     name: Tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 10.0.x
       - name: Run tests
@@ -29,8 +29,8 @@ jobs:
     env:
       AVALONIA_TELEMETRY_OPTOUT: 1
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 10.0.x
       # GreekReFlow.app for Apple silicon and for Intel Macs, signed ad hoc (no Apple certificate yet).
@@ -39,8 +39,9 @@ jobs:
           tools/mac/build-app.sh arm64
           tools/mac/build-app.sh x64
           codesign --verify --verbose dist/mac/arm64/GreekReFlow.app
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          retention-days: 7
           name: GreekReFlow-mac
           path: dist/mac/*.zip
 
@@ -51,8 +52,8 @@ jobs:
     permissions:
       contents: write # to attach GreekReFlow.exe to a release
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 10.0.x
       # A release must carry the version its tag says: the exe's version comes from the csproj, not the tag. If they
@@ -76,11 +77,12 @@ jobs:
           fi
       - name: Publish single-file executable
         run: dotnet publish src/GreekReFlow -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          retention-days: 7
           name: GreekReFlow
           path: publish/GreekReFlow.exe
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         if: startsWith(github.ref, 'refs/tags/v')
         with:
           name: GreekReFlow-mac
@@ -102,12 +104,8 @@ jobs:
           cd dist
           7z a -tzip -mx=9 "GreekReFlow-$v-win-x64.zip" "GreekReFlow-$v" >/dev/null
           7z a -tzip -mx=9 GreekReFlow-win-x64.zip GreekReFlow >/dev/null
-          # The Mac zips under a name without the version too, so README's Mac buttons can point at
-          # releases/latest/download/GreekReFlow-mac-<arch>.zip and always get the newest one.
-          cp "GreekReFlow-$v-mac-arm64.zip" GreekReFlow-mac-arm64.zip
-          cp "GreekReFlow-$v-mac-x64.zip" GreekReFlow-mac-x64.zip
           sha256sum "GreekReFlow-$v-win-x64.zip" "GreekReFlow-$v/GreekReFlow-$v.exe" GreekReFlow-win-x64.zip GreekReFlow/GreekReFlow.exe \
-            "GreekReFlow-$v-mac-arm64.zip" "GreekReFlow-$v-mac-x64.zip" GreekReFlow-mac-arm64.zip GreekReFlow-mac-x64.zip \
+            "GreekReFlow-$v-mac-arm64.zip" "GreekReFlow-$v-mac-x64.zip" \
             | sed -e "s#GreekReFlow-$v/##" -e 's#GreekReFlow/##' > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Publish release
@@ -130,5 +128,4 @@ jobs:
             gh release create "$GITHUB_REF_NAME" --title "GreekReFlow ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md --latest
           fi
           gh release upload "$GITHUB_REF_NAME" "dist/GreekReFlow-${GITHUB_REF_NAME#v}-win-x64.zip" dist/GreekReFlow-win-x64.zip \
-            "dist/GreekReFlow-${GITHUB_REF_NAME#v}-mac-arm64.zip" "dist/GreekReFlow-${GITHUB_REF_NAME#v}-mac-x64.zip" \
-            dist/GreekReFlow-mac-arm64.zip dist/GreekReFlow-mac-x64.zip dist/SHA256SUMS.txt --clobber
+            "dist/GreekReFlow-${GITHUB_REF_NAME#v}-mac-arm64.zip" "dist/GreekReFlow-${GITHUB_REF_NAME#v}-mac-x64.zip" dist/SHA256SUMS.txt --clobber

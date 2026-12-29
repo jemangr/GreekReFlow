@@ -143,8 +143,8 @@ namespace GreekFlow.Core
                 greek.Add(coreWord);
                 converter._frequency[coreWord] = Math.Max(converter._frequency.GetValueOrDefault(coreWord), CoreWordMinimumCount);
             }
-            // Swear words and slang: in the dictionary even if el.txt lacks them, at their own frequency if it has one.
-            foreach (string slang in WordLists.SlangGreek)
+            // Swear words, slang and newer words: in the dictionary even if el.txt lacks them, at their own frequency if it has one.
+            foreach (string slang in WordLists.SlangGreek.Concat(WordLists.ModernGreek))
             {
                 greek.Add(slang);
                 converter._frequency.TryAdd(slang, SlangMinimumCount);
@@ -194,6 +194,7 @@ namespace GreekFlow.Core
             if (!typed.Any(char.IsLetter)) return null;
 
             string lower = typed.ToLowerInvariant();
+            if (IsMeasure(lower)) return null;
             if (lower is "th" or "thn" or "ths" or "thw")
             {
                 string exact = lower switch
@@ -229,9 +230,28 @@ namespace GreekFlow.Core
             // a letter-by-letter guess would only be garbage.
             if (_forcedFromEnglish.Contains(typed)) return null;
 
+            // A user name, a code or a brand ("giannis85", "SUMMER20", "CrossFit"): no word to turn it into, so no guess.
+            if (typed.Any(char.IsDigit) || HasCapitalInside(typed)) return null;
+
             string fallback = GreekText.ApplyCasing(typed, candidates[0].Text);
             if (fallback == typed) return null; // e.g. digits only: nothing to change
             return new Conversion(fallback, ConversionSource.Transliteration);
+        }
+
+        /// <summary>"3h", "10km", "2nd", "4k": a number and its unit. "8a" is θα.</summary>
+        private static bool IsMeasure(string word)
+        {
+            int digits = 0;
+            while (digits < word.Length && char.IsDigit(word[digits])) digits++;
+            return digits > 0 && WordLists.Units.Contains(word[digits..]);
+        }
+
+        /// <summary>A capital after a small letter. Whole words in capitals and "KAlimera" (Shift held too long) have none.</summary>
+        private static bool HasCapitalInside(string word)
+        {
+            for (int i = 1; i < word.Length; i++)
+                if (char.IsUpper(word[i]) && char.IsLower(word[i - 1])) return true;
+            return false;
         }
 
         /// <summary>

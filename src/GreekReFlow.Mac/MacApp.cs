@@ -61,6 +61,7 @@ namespace GreekFlow.Mac
         public static bool Start()
         {
             L.English = Settings.English;
+            KeepOffInTerminals();
             if (!LoadEngine(Settings.Mode)) return false;
             ReleaseLoadingMemory();
             TryStartTap();
@@ -316,6 +317,23 @@ namespace GreekFlow.Mac
         public static readonly string ExcludedAppsPath = Path.Combine(MacSettings.Folder, "excluded-apps.txt");
         public static readonly ExcludedApps ExcludedApps = new ExcludedApps(ExcludedAppsPath);
 
+        /// <summary>
+        /// Once: puts terminals and password managers in the list of apps where GreekReFlow stays off. A terminal shows no
+        /// box when it asks for a password, and commands are not text. The user can take any of them off the list.
+        /// </summary>
+        private static void KeepOffInTerminals()
+        {
+            if (Settings.TerminalsListed) return;
+            try
+            {
+                foreach (string app in new[] { "Terminal", "Τερματικό", "iTerm2", "Warp", "Ghostty", "kitty", "Alacritty", "WezTerm", "Hyper", "Tabby", "KeePassXC", "Bitwarden", "1Password" })
+                    if (!ExcludedApps.Contains(app)) UserListFile.Append(ExcludedAppsPath, app, L.ExcludedAppsHeader);
+                Settings.TerminalsListed = true;
+                Settings.Save();
+            }
+            catch (Exception ex) { ErrorLog.Write(ex); /* tried again at the next start */ }
+        }
+
         /// <summary>The list of apps changed: look again at the app in front on the next key.</summary>
         public static void ExcludedAppsChanged() => _lastFrontPid = -1;
 
@@ -464,7 +482,7 @@ namespace GreekFlow.Mac
             else
             {
                 _converter = GreeklishConverter.LoadEmbedded();
-                _processor = new KeystrokeProcessor(_converter.Convert);
+                _processor = new KeystrokeProcessor(_converter);
                 _processor.WordKeptAsTyped += RememberKeptWord;
             }
             ApplySettings();
@@ -572,6 +590,7 @@ namespace GreekFlow.Mac
         {
             _converter?.KeepAsTyped(word);
             _layoutFixer?.KeepAsTyped(word);
+            if (!UserListFile.MayStore(word)) return;
             string header = L.KeptWordsHeader;
             // Written in the background: the event tap must return quickly.
             Task.Run(() =>
@@ -602,18 +621,25 @@ namespace GreekFlow.Mac
         }
     }
 
-    /// <summary>Errors go to ~/Library/Logs/GreekReFlow.log, for bug reports.</summary>
+    /// <summary>
+    /// Errors go to ~/Library/Logs/GreekReFlow.log, for bug reports: the kind of error and where in the app it happened,
+    /// never the message, which could quote what was typed.
+    /// </summary>
     internal static class ErrorLog
     {
         private static readonly string LogPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Logs", "GreekReFlow.log");
+
+        private const long MaxSize = 64 * 1024;
 
         public static void Write(Exception ex)
         {
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
-                File.AppendAllText(LogPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {ex}\n\n");
+                FileInfo file = new FileInfo(LogPath);
+                if (file.Exists && file.Length > MaxSize) return; // enough to go on; don't fill the disk
+                File.AppendAllText(LogPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} GreekReFlow {Updater.Current}: {ex.GetType().FullName}\n{ex.StackTrace}\n\n");
             }
             catch { /* nowhere to write */ }
         }

@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -20,7 +21,8 @@ namespace GreekFlow
     /// <summary>
     /// Finds and installs new versions from the project's GitHub releases.
     /// The check is one plain request for public release information: nothing about the user is sent.
-    /// An update is downloaded, checked against the release's SHA-256 checksums, and swapped in for
+    /// An update is downloaded, checked against the release's SHA-256 checksums (and their signature, see
+    /// <see cref="ReleaseSignature"/>), and swapped in for
     /// this exe, wherever it is, so a portable copy stays portable. An exe named with its version
     /// ("GreekReFlow-1.3.3.exe") takes the new version's name; any other name is kept.
     /// </summary>
@@ -59,7 +61,7 @@ namespace GreekFlow
             response.EnsureSuccessStatusCode();
 
             using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStreamAsync().ConfigureAwait(false));
-            return ReleaseFeed.Read(json.RootElement, Current, prefix);
+            return ReleaseFeed.Read(json.RootElement, Current, prefix, signed: Keys.Length > 0);
         }
 
         /// <summary>
@@ -74,6 +76,18 @@ namespace GreekFlow
 #else
             false;
 #endif
+
+        /// <summary>Whose signature an update needs. A Debug build can be given another key, to test with.</summary>
+        private static string[] Keys
+        {
+            get
+            {
+#if DEBUG
+                if (UsesTestFeed && Environment.GetEnvironmentVariable("GREEKREFLOW_TEST_KEY") is { Length: > 0 } key) return new[] { key };
+#endif
+                return ReleaseSignature.PublicKeys;
+            }
+        }
 
         private static (string Url, string DownloadPrefix) Feed()
         {
@@ -110,7 +124,13 @@ namespace GreekFlow
         private static async Task DownloadAndSwapAsync(ReleaseInfo update, CancellationToken cancel)
         {
             using HttpClient client = NewClient(TimeSpan.FromMinutes(10));
-            string checksums = await client.GetStringAsync(update.ChecksumsUrl, cancel).ConfigureAwait(false);
+            byte[] checksumFile = await client.GetByteArrayAsync(update.ChecksumsUrl, cancel).ConfigureAwait(false);
+            if (Keys.Length > 0)
+            {
+                string signature = await client.GetStringAsync(update.SignatureUrl, cancel).ConfigureAwait(false);
+                if (!ReleaseSignature.IsValid(checksumFile, signature, Keys)) throw new InvalidDataException(L.UpdateErrorSignature);
+            }
+            string checksums = Encoding.UTF8.GetString(checksumFile);
             string zipName = Path.GetFileName(new Uri(update.ZipUrl).AbsolutePath);
             string zipHash = ExpectedHash(checksums, zipName);
             string exeHash = "";

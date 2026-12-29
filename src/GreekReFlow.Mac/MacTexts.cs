@@ -185,14 +185,14 @@ namespace GreekFlow.Mac
               "Passwords: macOS never lets GreekReFlow see password boxes. What you type into an empty box and end with Return or Tab is left alone, and so are words with numbers and e-mail or web addresses.") +
             (hotkey != null ? T($" Για σιγουριά, πατήστε πρώτα {hotkey}.", $" To be sure, press {hotkey} first.") : "") + "\n" +
             T("Ό,τι γράφετε δεν φεύγει ποτέ από το Mac σας. Ρυθμίσεις: κλικ στο α.", "Your typing never leaves your Mac. Settings: click the α in the menu bar.");
-        public static string HelpGreeklishNote => T("Αγγλικές λέξεις και ονόματα μένουν όπως είναι. Ό,τι γράφετε δεν φεύγει ποτέ από το Mac σας.\nΡυθμίσεις: κλικ στο α.",
-            "English words and names are left alone. Your typing never leaves your Mac.\nSettings: click the α in the menu bar.");
+        public static string HelpGreeklishNote => T("Αγγλικές λέξεις, κωδικοί, e-mail και διευθύνσεις μένουν όπως είναι. Ό,τι γράφετε δεν φεύγει ποτέ από το Mac σας.\nΡυθμίσεις: κλικ στο α.",
+            "English words, passwords, e-mail and web addresses are left alone. Your typing never leaves your Mac.\nSettings: click the α in the menu bar.");
         public static string HelpSwitchKeyboard => T("Αλλαγή πληκτρολογίου (Control+Space ή 🌐)", "Switch keyboard (Control+Space or 🌐)");
         public static string AboutWhat => T("Διορθώνει λέξεις που γράφτηκαν με το πληκτρολόγιο στη λάθος γλώσσα (ελληνικά ή αγγλικά) και μπορεί να μετατρέπει τα Greeklish σε ελληνικά. Όλα γίνονται στο Mac σας.",
             "Fixes words typed with the keyboard on the wrong language (Greek or English), and can turn Greeklish into Greek. Everything happens on your Mac.");
         public static string AboutCredits => T(
-            "Από τον Joji228, με βάση το GreekFlow του Ευστάθιου Τσασάκου.\nΗ έκδοση για Mac βασίζεται εξ ολοκλήρου στον κώδικα του Joji228. Όλα τα credits ανήκουν σε εκείνον.\nΣυχνότητες λέξεων: FrequencyWords του Hermit Dave (CC BY-SA 4.0).\n\n© 2026 Efstathios Tsasakos and contributors.\nΕλεύθερο λογισμικό υπό την άδεια GNU GPL v3. Παρέχεται χωρίς καμία εγγύηση.",
-            "Made by Joji228, building on GreekFlow by Efstathios Tsasakos.\nThe Mac version is built entirely on Joji228's code. All credit goes to him.\nWord frequencies: FrequencyWords by Hermit Dave (CC BY-SA 4.0).\n\n© 2026 Efstathios Tsasakos and contributors.\nFree software under the GNU GPL v3. It comes with no warranty.");
+            "Από τον Joji228, με βάση το GreekFlow του Ευστάθιου Τσασάκου.\nΣυχνότητες λέξεων: FrequencyWords του Hermit Dave (CC BY-SA 4.0).\n\n© 2026 Efstathios Tsasakos and contributors.\nΕλεύθερο λογισμικό υπό την άδεια GNU GPL v3. Παρέχεται χωρίς καμία εγγύηση.",
+            "Made by Joji228, building on GreekFlow by Efstathios Tsasakos.\nWord frequencies: FrequencyWords by Hermit Dave (CC BY-SA 4.0).\n\n© 2026 Efstathios Tsasakos and contributors.\nFree software under the GNU GPL v3. It comes with no warranty.");
         public static string AboutProjectPage => T("Σελίδα του έργου", "Project page");
         public static string AboutWhatsNew => T("Τι άλλαξε", "What's new");
         public static string AboutLicense => T("Άδεια χρήσης", "License");
@@ -215,6 +215,7 @@ namespace GreekFlow.Mac
         public static string UpdateFailed(string reason) => T($"Το GreekReFlow δεν μπόρεσε να ενημερωθεί.\n\n{reason}\n\nΝα ανοίξει η σελίδα λήψης για ενημέρωση με το χέρι;",
             $"GreekReFlow couldn't update itself.\n\n{reason}\n\nOpen the download page to update by hand?");
         public static string UpdateErrorDamaged => T("Το αρχείο κατέβηκε χαλασμένο. Δοκιμάστε ξανά.", "The download was damaged. Please try again.");
+        public static string UpdateErrorSignature => T("Η έκδοση δεν έχει την υπογραφή του GreekReFlow, οπότε δεν εγκαταστάθηκε.", "This version doesn't carry GreekReFlow's signature, so it wasn't installed.");
         public static string UpdateErrorTimeout => T("Η λήψη άργησε πολύ και σταμάτησε. Δοκιμάστε ξανά αργότερα.", "The download took too long and was stopped. Please try again later.");
         public static string UpdateErrorReadOnly(string folder) => T($"Δεν επιτρέπεται η αλλαγή αρχείων στον φάκελο {folder}, οπότε η ενημέρωση δεν μπορεί να γίνει από εδώ.",
             $"Files in {folder} can't be changed, so the update can't be done from here.");
@@ -229,17 +230,17 @@ namespace GreekFlow.Mac
         // --- The list files (written once, when a file is created) ---
         public static string KeptWordsHeader => T(
             "# Λέξεις που το GreekReFlow αφήνει όπως γράφτηκαν, μία ανά γραμμή.\n" +
-            "# Αν είναι ενεργή η «Αναίρεση διόρθωσης» (Delete × 2), μια λέξη μπαίνει εδώ όταν αναιρείτε τη διόρθωσή της.\n" +
+            "# Αν είναι ενεργή η «Αναίρεση διόρθωσης» (Backspace × 2), μια λέξη μπαίνει εδώ όταν αναιρείτε τη διόρθωσή της.\n" +
             "# Σβήστε μια γραμμή για να διορθώνεται ξανά αυτή η λέξη.\n",
             "# Words GreekReFlow leaves as typed, one per line.\n" +
-            "# With \"Undo a fix\" (Delete × 2) on, a word is added here when you undo its fix.\n" +
+            "# With \"Undo a fix\" (Backspace × 2) on, a word is added here when you undo its fix.\n" +
             "# Delete a line to let GreekReFlow convert that word again.\n");
         public static string ExcludedAppsHeader => T(
             "# Εφαρμογές όπου το GreekReFlow μένει ανενεργό, μία ανά γραμμή: το όνομα της εφαρμογής ή το bundle id της.\n" +
             "# Υπάρχει και το «Ανενεργό στο…» στο μενού του α. Ισχύει μόλις αλλάξετε εφαρμογή. Για παράδειγμα:\n" +
-            "# Terminal\n# com.microsoft.VSCode\n# KeePassXC\n",
+            "# com.microsoft.VSCode\n",
             "# Apps where GreekReFlow stays off, one per line: the app's name or its bundle id.\n" +
             "# You can also use \"Keep off in…\" in the α menu. Changes apply when you switch apps. For example:\n" +
-            "# Terminal\n# com.microsoft.VSCode\n# KeePassXC\n");
+            "# com.microsoft.VSCode\n");
     }
 }

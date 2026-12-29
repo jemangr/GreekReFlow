@@ -24,6 +24,12 @@ namespace GreekFlow.Core
             "# Code\n" +
             "# KeePassXC\n";
 
+        /// <summary>
+        /// Whether a word to keep as typed may be written to the file. One with digits may be part of a password or a
+        /// code: it is only remembered until the app closes.
+        /// </summary>
+        public static bool MayStore(string word) => !word.Any(char.IsDigit);
+
         public static IEnumerable<string> Read(string path)
         {
             if (!File.Exists(path)) yield break;
@@ -70,6 +76,14 @@ namespace GreekFlow.Core
     /// <summary>The apps where GreekFlow is off, re-read when the file changes.</summary>
     public sealed class ExcludedApps
     {
+        /// <summary>Terminals and password managers: in the list from the start.</summary>
+        public static readonly string[] OffAtFirst =
+        {
+            "WindowsTerminal", "OpenConsole", "conhost", "cmd", "powershell", "pwsh", "wsl", "bash", "mintty", "alacritty",
+            "wezterm-gui", "putty", "kitty", "Hyper", "Tabby", "MobaXterm",
+            "KeePass", "KeePassXC", "Bitwarden", "1Password",
+        };
+
         private readonly string _path;
         private HashSet<string> _names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private DateTime _lastWrite = DateTime.MinValue;

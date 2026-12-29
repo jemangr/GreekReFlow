@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using GreekFlow.Core.Updates;
 
@@ -13,7 +14,7 @@ namespace GreekFlow.Mac
 {
     /// <summary>
     /// Updates from the project's GitHub releases, as on Windows: the release's GreekReFlow-X.Y.Z-mac-arm64.zip (or
-    /// -mac-x64), checked against its SHA256SUMS.txt, replaces GreekReFlow.app, and the new version opens.
+    /// -mac-x64), checked against its SHA256SUMS.txt (and the signature of that, see <see cref="ReleaseSignature"/>), replaces GreekReFlow.app, and the new version opens.
     /// </summary>
     internal static class Updater
     {
@@ -52,7 +53,7 @@ namespace GreekFlow.Mac
             if (response.StatusCode == HttpStatusCode.NotFound) return null; // nothing released yet
             response.EnsureSuccessStatusCode();
             using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStreamAsync().ConfigureAwait(false));
-            return ReleaseFeed.Read(json.RootElement, Current, DownloadPrefix, Platform);
+            return ReleaseFeed.Read(json.RootElement, Current, DownloadPrefix, Platform, signed: ReleaseSignature.PublicKeys.Length > 0);
         }
 
         /// <summary>Downloads, checks and puts the new GreekReFlow.app in place of this one. Throws with a message for the user.</summary>
@@ -68,7 +69,13 @@ namespace GreekFlow.Mac
             try
             {
                 using HttpClient client = NewClient(TimeSpan.FromMinutes(10));
-                string checksums = await client.GetStringAsync(update.ChecksumsUrl, limit.Token).ConfigureAwait(false);
+                byte[] checksumFile = await client.GetByteArrayAsync(update.ChecksumsUrl, limit.Token).ConfigureAwait(false);
+                if (ReleaseSignature.PublicKeys.Length > 0)
+                {
+                    string signature = await client.GetStringAsync(update.SignatureUrl, limit.Token).ConfigureAwait(false);
+                    if (!ReleaseSignature.IsValid(checksumFile, signature, ReleaseSignature.PublicKeys)) throw new InvalidDataException(L.UpdateErrorSignature);
+                }
+                string checksums = Encoding.UTF8.GetString(checksumFile);
                 string zipName = Path.GetFileName(new Uri(update.ZipUrl).AbsolutePath);
                 string expected = ExpectedHash(checksums, zipName);
                 string zipPath = Path.Combine(work, zipName);

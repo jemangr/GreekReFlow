@@ -207,6 +207,7 @@ namespace GreekFlow
         public static string UpdateFailed(string reason) => T($"Το GreekReFlow δεν μπόρεσε να ενημερωθεί.\n\n{reason}\n\nΝα ανοίξει η σελίδα λήψης για ενημέρωση με το χέρι;",
             $"GreekReFlow couldn't update itself.\n\n{reason}\n\nOpen the download page to update by hand?");
         public static string UpdateErrorDamaged => T("Το αρχείο κατέβηκε χαλασμένο. Δοκιμάστε ξανά.", "The download was damaged. Please try again.");
+        public static string UpdateErrorSignature => T("Η έκδοση δεν έχει την υπογραφή του GreekReFlow, οπότε δεν εγκαταστάθηκε.", "This version doesn't carry GreekReFlow's signature, so it wasn't installed.");
         public static string UpdateErrorTimeout => T("Η λήψη άργησε πολύ και σταμάτησε. Δοκιμάστε ξανά αργότερα.", "The download took too long and was stopped. Please try again later.");
         public static string UpdateErrorReadOnly(string folder) => T($"Δεν επιτρέπεται η αλλαγή αρχείων στον φάκελο {folder}, οπότε η ενημέρωση δεν μπορεί να γίνει από εδώ.",
             $"Files in {folder} can't be changed, so the update can't be done from here.");

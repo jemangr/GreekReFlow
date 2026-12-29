@@ -372,7 +372,7 @@ namespace GreekFlow
                 else
                 {
                     _converter = GreeklishConverter.LoadEmbedded();
-                    _processor = new KeystrokeProcessor(Convert);
+                    _processor = new KeystrokeProcessor(Convert) { Context = new WordContext() };
                     _processor.WordKeptAsTyped += RememberKeptWord;
                     problem = _converter.GreekWordCount == 0 || _converter.EnglishWordCount == 0 ? L.ErrorEmptyDictionaries : null;
                 }
@@ -472,6 +472,7 @@ namespace GreekFlow
         {
             _converter?.KeepAsTyped(word);
             _layoutFixer?.KeepAsTyped(word);
+            if (!UserListFile.MayStore(word)) return;
             // Write in the background: the keyboard hook must return quickly.
             Task.Run(() =>
             {

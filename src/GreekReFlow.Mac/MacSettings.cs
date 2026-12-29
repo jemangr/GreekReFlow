@@ -34,6 +34,8 @@ namespace GreekFlow.Mac
         public string SkippedVersion { get; set; } = "";
         public Appearance Appearance { get; set; } = Appearance.LikeMacOS;
         public bool FirstRunDone { get; set; }
+        /// <summary>Terminals and password managers were put in excluded-apps.txt: done once, so what the user removes stays out.</summary>
+        public bool TerminalsListed { get; set; }
         /// <summary>Where the welcome guide was, so it carries on there after the restart that follows the permissions.</summary>
         public int WelcomeStep { get; set; }
         /// <summary>"Greek" or "English"; empty: follow macOS.</summary>

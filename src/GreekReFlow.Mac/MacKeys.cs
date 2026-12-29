@@ -53,6 +53,14 @@ namespace GreekFlow.Mac
             return new LayoutKeyPress(type, language, default, shortcutModifier);
         }
 
+        /// <summary>What a key types with Shift on a US keyboard.</summary>
+        private static char Shifted(char code)
+        {
+            const string plain = "`1234567890-=[]\\;',./", shifted = "~!@#$%^&*()_+{}|:\"<>?";
+            int i = plain.IndexOf(code);
+            return i < 0 ? '\0' : shifted[i];
+        }
+
         /// <summary>A key press as the Greeklish processor needs it (the keyboard is on English).</summary>
         public static KeyPress ToGreeklishPress(ushort keyCode, bool shift, bool capsLock, bool shortcutModifier)
         {
@@ -80,14 +88,14 @@ namespace GreekFlow.Mac
                 };
                 if (punctuation != null) return new KeyPress(KeyType.Punctuation, punctuation.Value, shortcutModifier);
 
-                // Other keys that end a word: ) ( " ' - = [ ] \ `. Replayed after the conversion; only the
-                // apostrophe matters to the converter (σ', μ').
-                return new KeyPress(KeyType.WordEnd, code == '\'' && !shift ? '\'' : '\0', shortcutModifier);
+                // Other keys that end a word: ) ( " ' - = [ ] \ `. Replayed after the conversion. The converter needs the
+                // apostrophe (σ', μ') and what marks an address (@ _ \).
+                return new KeyPress(KeyType.WordEnd, shift ? Shifted(code) : code, shortcutModifier);
             }
 
             return keyCode switch
             {
-                Tab => new KeyPress(KeyType.WordEnd, '\0', shortcutModifier),
+                Tab => new KeyPress(KeyType.WordEnd, '\t', shortcutModifier),
                 Delete => new KeyPress(KeyType.Backspace, '\0', shortcutModifier),
                 Space => new KeyPress(KeyType.Space, ' ', shortcutModifier),
                 Return or KeypadEnter => new KeyPress(KeyType.Enter, '\0', shortcutModifier),

@@ -105,7 +105,7 @@ namespace GreekFlow.Mac.Ui
     /// </summary>
     internal sealed class ShortcutsGuide
     {
-        public const string DoubleShiftKeys = "Shift × 2", UndoKeys = "Delete × 2";
+        public const string DoubleShiftKeys = "Shift × 2", UndoKeys = "Backspace × 2";
 
         public Grid Panel { get; }
         public HotkeyPicker Picker { get; }

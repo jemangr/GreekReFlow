@@ -74,7 +74,7 @@ namespace GreekFlow
                     script.Append($" & rmdir \"{parent}\" >nul 2>&1"); // "GreekReFlow-1.3.3-win-x64", if Windows made it and it is empty
             }
 
-            ProcessStartInfo start = new ProcessStartInfo("cmd.exe", "/d /s /c \"" + script + "\"")
+            ProcessStartInfo start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /s /c \"" + script + "\"")
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
