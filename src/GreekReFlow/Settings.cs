@@ -165,6 +165,13 @@ namespace GreekFlow
             set => WriteText("SkippedVersion", value);
         }
 
+        /// <summary>Terminals and password managers were put in excluded-apps.txt: done once, so what the user removes stays out.</summary>
+        public static bool TerminalsListed
+        {
+            get => Read("TerminalsListed", false);
+            set => Write("TerminalsListed", value);
+        }
+
         /// <summary>True until the welcome window has been shown once.</summary>
         public static bool IsFirstRun => !Read("GettingStartedShown", false);
 

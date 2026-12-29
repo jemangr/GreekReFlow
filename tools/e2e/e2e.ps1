@@ -285,6 +285,61 @@ function GetWindowThreadProcessIdOf($window, $box) {
     Say ("WebBox window process {0} ({1}), typing box process {2} ({3})" -f $p1, (Get-Process -Id $p1).ProcessName, $p2, (Get-Process -Id $p2).ProcessName)
 }
 
+# --- A page with a user name and a password box, which shows in its title what they hold. The password has spaces, so
+# only Windows' word that it is a password box can protect it ---
+function PasswordChecks($label, $user, $password, $text, $expectedText) {
+    if (-not $chromeExe) { Say 'Chrome not found: the password checks are skipped'; return }
+    $web = Join-Path $env:TEMP 'e2e-login'
+    New-Item -ItemType Directory -Force $web | Out-Null
+    Set-Content -Encoding utf8 (Join-Path $web 'index.html') ('<!DOCTYPE html><meta charset="utf-8"><title>E2ELOGIN</title><body oninput="document.title = `E2ELOGIN|${u.value}|${p.value}|${t.value}|`">' +
+        '<input id="u" autofocus autocomplete="off"><input id="p" type="password" autocomplete="new-password"><textarea id="t"></textarea>')
+    $data = Join-Path $env:TEMP "e2e-login-$($label -replace '\W', '')"
+    Start-Process $chromeExe -ArgumentList "--user-data-dir=$data", '--no-first-run', '--no-default-browser-check', '--disable-search-engine-choice-screen', '--start-maximized', ('file:///' + (Join-Path $web 'index.html').Replace('\', '/')) | Out-Null
+    $window = [IntPtr]::Zero
+    foreach ($wait in 1..60) {
+        Start-Sleep -Milliseconds 500
+        $found = Get-Process chrome -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like 'E2ELOGIN*' } | Select-Object -First 1
+        if ($found) { $window = $found.MainWindowHandle; break }
+    }
+    if ($window -eq [IntPtr]::Zero) { Say "FAIL $label login page: no window after 30 s"; $script:failed++; return }
+    Start-Sleep -Seconds 2
+    [E2E]::SetForegroundWindow($window) | Out-Null
+    Start-Sleep -Milliseconds 500
+    foreach ($typed in "$user`t", "$password`t", $text) {
+        [E2E]::SetLayout($window, $EN)
+        [E2E]::Type($typed)
+        Start-Sleep -Milliseconds 800
+    }
+    $title = [E2E]::Title($window) -replace ' - Google Chrome$', ''
+    $expected = "E2ELOGIN|$user|$password|$expectedText|"
+    $ok = $title -ceq $expected
+    if ($ok) { $script:passed++ } else { $script:failed++ }
+    Say ("{0} {1} login page: [{2}] (expected [{3}])" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })), $label, $title, $expected)
+    Shot "login-$($label -replace '\W', '')"
+    Get-Process chrome -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Seconds 1
+}
+
+# A terminal is in the list of apps where GreekReFlow stays off, from the first start.
+function TerminalCheck($label, $word) {
+    $listed = (Get-Content (Join-Path $appData 'excluded-apps.txt') -ErrorAction SilentlyContinue) -contains 'WindowsTerminal'
+    $file = Join-Path $env:TEMP 'e2e-terminal.txt'
+    Remove-Item -Force -ErrorAction SilentlyContinue $file
+    $cmd = Start-Process conhost.exe -ArgumentList 'cmd.exe' -PassThru
+    Start-Sleep -Seconds 2
+    $window = [E2E]::GetForegroundWindow()
+    [E2E]::SetLayout($window, $EN)
+    [E2E]::Type("echo $word $word ")
+    [E2E]::Type(">%TEMP%/e2e-terminal.txt`n".Replace('/', '\'))
+    Start-Sleep -Seconds 1
+    $text = "$(Get-Content $file -ErrorAction SilentlyContinue)".Trim()
+    $ok = $listed -and $text -ceq "$word $word"
+    if ($ok) { $script:passed++ } else { $script:failed++ }
+    Say ("{0} {1} terminal: [{2}] (expected [{3}]); listed {4}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })), $label, $text, "$word $word", $listed)
+    Shot "terminal-$($label -replace '\W', '')"
+    Stop-Process -Id $cmd.Id -Force -ErrorAction SilentlyContinue
+}
+
 # --- Keyboard fix mode ---
 Set-GreekFlow 'KeyboardFix'
 $gf = Start-GreekFlow
@@ -324,6 +379,8 @@ if ($chrome) {
     Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
 }
 WebBoxChecks 'keyboard fix' $true
+PasswordChecks 'keyboard fix' 'giannis' 'kalhmera ti kaneiw mana' 'kalhmera ti kaneiw ' 'καλημερα τι κανεις '
+TerminalCheck 'keyboard fix' 'kalhmera'
 Say "PERF keyboard fix: after the WebView2 checks: $(Memory $gf)"
 Stop-GreekFlow $gf
 
@@ -334,6 +391,11 @@ Say ("PERF Greeklish: start took {0:N0} ms until idle, {1:N0} ms CPU" -f $script
 Say "PERF Greeklish: after start: $(Memory $gf)"
 Check $pad 'Greeklish' $EN 'kalimera sas, sas stelnw thn prosfora ' 'καλημέρα σας, σας στέλνω την προσφορά ' '0409'
 Check $pad 'Greeklish 2' $EN 'steile mou to arxeio mexri avrio. ' 'στείλε μου το αρχείο μέχρι αύριο. ' '0409'
+Check $pad 'Greeklish: one word and Enter' $EN "nai`n" "ναι`r`n" '0409'
+Check $pad 'Greeklish: e-mail left alone' $EN 'giorgos.papas@mail.gr nai ' 'giorgos.papas@mail.gr ναι ' '0409'
+Check $pad 'Greeklish: site and codes left alone' $EN 'skroutz.gr giannis85 nai ' 'skroutz.gr giannis85 ναι ' '0409'
+PasswordChecks 'Greeklish' 'giannis' 'kalimera ti kaneis mana' 'kalimera ti kaneis ' 'καλημέρα τι κάνεις '
+TerminalCheck 'Greeklish' 'kalimera'
 [E2E]::KeyDelay = 8
 Say "PERF Greeklish: typing: $(TypingCpu $gf $pad ('kalimera sas, sas stelnw thn prosfora gia to project kai tha sas enimeroso avrio gia to meeting. ' * 3))"
 [E2E]::KeyDelay = 40

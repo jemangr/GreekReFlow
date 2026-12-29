@@ -113,6 +113,7 @@ namespace GreekFlow
 
             Settings.BringOverFromOldName();
             Settings.KeepEarlierDefaults();
+            KeepOffInTerminals();
             Application.ThreadException += (_, e) => ErrorLog.Write(e.Exception);
             AppDomain.CurrentDomain.UnhandledException += (_, e) => { if (e.ExceptionObject is Exception ex) ErrorLog.Write(ex, wait: true); };
 
@@ -185,6 +186,25 @@ namespace GreekFlow
             if (_foregroundHook != IntPtr.Zero) UnhookWinEvent(_foregroundHook);
             _trayManager.Dispose();
             try { singleInstance.ReleaseMutex(); } catch { /* not held */ }
+        }
+
+        /// <summary>
+        /// Once: puts terminals and password managers in the list of apps where GreekFlow stays off. A terminal shows no
+        /// box when it asks for a password, and commands are not text. The user can take any of them off the list.
+        /// </summary>
+        private static void KeepOffInTerminals()
+        {
+            if (Settings.TerminalsListed) return;
+            try
+            {
+                foreach (string app in ExcludedApps.OffAtFirst)
+                    if (!_excludedApps.Contains(app)) UserListFile.Append(ExcludedAppsPath, app, L.ExcludedAppsHeader);
+                Settings.TerminalsListed = true;
+            }
+            catch (Exception ex)
+            {
+                ErrorLog.Write(ex); // tried again at the next start
+            }
         }
 
         /// <summary>
@@ -441,6 +461,7 @@ namespace GreekFlow
             _processor?.Reset();
             _layoutFixer?.Reset();
             _doubleShift.Reset();
+            FocusedBox.Changed();
             // A click may be on the language bar: believe what Windows reports from now on.
             FinishDeferredSwitch();
             _switchedTo = null;
@@ -574,6 +595,15 @@ namespace GreekFlow
             bool shiftPressed = IsKeyDown(Keys.ShiftKey);
             bool shortcutModifier = IsKeyDown(Keys.ControlKey) || IsKeyDown(Keys.Menu) || IsKeyDown(Keys.LWin) || IsKeyDown(Keys.RWin);
 
+            IntPtr result = HandleTyping(nCode, wParam, lParam, info, key, shiftPressed, shortcutModifier);
+            // These may take the next key (not this one) to another box; so do a click and another window (see ResetEngines).
+            if (key is Keys.Tab or Keys.Enter || (shortcutModifier && !IsModifier(key))) FocusedBox.Changed();
+            return result;
+        }
+
+        /// <summary>A key pressed for typing: the engine in use follows it, and may block it to fix the word it ends.</summary>
+        private static IntPtr HandleTyping(int nCode, IntPtr wParam, IntPtr lParam, KBDLLHOOKSTRUCT info, Keys key, bool shiftPressed, bool shortcutModifier)
+        {
             if (_layoutFixer != null) return FixKeyboardLanguage(nCode, wParam, lParam, info, key, shiftPressed, shortcutModifier);
 
             if (_processor == null || !_isEnabled || !IsTargetKeyboardLayoutActive())
@@ -585,7 +615,16 @@ namespace GreekFlow
             if (!CheckForegroundWindow())
                 return CallNextHookEx(_hookID, nCode, wParam, lParam);
 
+            BoxKind box = FocusedBox.Kind();
+            if (box == BoxKind.Password)
+            {
+                _processor.Reset();
+                return CallNextHookEx(_hookID, nCode, wParam, lParam);
+            }
+            _processor.MaybePasswordBox = box == BoxKind.Unknown;
+
             KeyPress press = ToKeyPress(key, shiftPressed, shortcutModifier);
+            if (press is { Type: KeyType.WordEnd, Char: '\0' }) press = press with { Char = CharOf(info, shiftPressed) };
             KeyAction action = _processor.Process(press);
 
             if (action.Swallow)
@@ -627,6 +666,11 @@ namespace GreekFlow
                 _layoutFixer?.Reset();
                 return CallNextHookEx(_hookID, nCode, wParam, lParam);
             }
+            if (FocusedBox.Kind() == BoxKind.Password)
+            {
+                _layoutFixer.Reset();
+                return CallNextHookEx(_hookID, nCode, wParam, lParam);
+            }
 
             LayoutAction action = _layoutFixer.Process(LayoutKeyboard.ToPress(key, shiftPressed, shortcutModifier, language.Value));
             if (!action.Swallow) return CallNextHookEx(_hookID, nCode, wParam, lParam);
@@ -659,7 +703,7 @@ namespace GreekFlow
         private static void SwapLastWord()
         {
             KeyboardLanguage? language = _isEnabled && _layoutFixer != null ? CurrentLanguage() : null;
-            if (language == null || !CheckForegroundWindow() || DoubleShiftUnsafeHere()) return;
+            if (language == null || !CheckForegroundWindow() || DoubleShiftUnsafeHere() || FocusedBox.Kind() == BoxKind.Password) return;
             LayoutAction action = _layoutFixer!.Process(new LayoutKeyPress(LayoutKeyType.SwapLastWord, language.Value));
             if (action.Swallow && !Perform(action, 0)) _layoutFixer.Reset();
         }
@@ -841,12 +885,29 @@ namespace GreekFlow
 
         private static bool IsKeyDown(Keys key) => (GetAsyncKeyState(key) & 0x8000) != 0;
 
+        private static bool IsModifier(Keys key) => key is Keys.ShiftKey or Keys.LShiftKey or Keys.RShiftKey or Keys.Capital
+            or Keys.ControlKey or Keys.LControlKey or Keys.RControlKey
+            or Keys.Menu or Keys.LMenu or Keys.RMenu or Keys.LWin or Keys.RWin;
+
+        /// <summary>
+        /// The character a symbol key types on the keyboard in use (@ is Shift+2 on a US one, Shift+' on a UK one),
+        /// or \0 if it isn't a plain one.
+        /// </summary>
+        private static char CharOf(KBDLLHOOKSTRUCT info, bool shiftPressed)
+        {
+            if (info.vkCode == (int)Keys.Tab) return '\t';
+            byte[] keys = new byte[256];
+            if (shiftPressed) keys[(int)Keys.ShiftKey] = 0x80;
+            StringBuilder typed = new StringBuilder(8);
+            const uint LeaveKeyboardStateAlone = 4; // a waiting accent key keeps waiting
+            int count = ToUnicodeEx((uint)info.vkCode, (uint)info.scanCode, keys, typed, typed.Capacity, LeaveKeyboardStateAlone, LayoutKeyboard.ForegroundLayout(out _));
+            return count == 1 && typed[0] > ' ' ? typed[0] : '\0';
+        }
+
         /// <summary>Translates a virtual key (English keyboard layout) into what the processor needs.</summary>
         private static KeyPress ToKeyPress(Keys key, bool shiftPressed, bool shortcutModifier)
         {
-            if (key is Keys.ShiftKey or Keys.LShiftKey or Keys.RShiftKey or Keys.Capital
-                    or Keys.ControlKey or Keys.LControlKey or Keys.RControlKey
-                    or Keys.Menu or Keys.LMenu or Keys.RMenu or Keys.LWin or Keys.RWin)
+            if (IsModifier(key))
                 return new KeyPress(KeyType.Modifier);
 
             if (key >= Keys.A && key <= Keys.Z)
@@ -1132,6 +1193,9 @@ namespace GreekFlow
         private static extern bool UnhookWinEvent(IntPtr hook);
 
         // Unicode: the buffer holds two-byte characters (see LayoutKeyboard.ToUnicodeEx).
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int ToUnicodeEx(uint virtualKey, uint scanCode, byte[] keyState, StringBuilder typed, int maxCount, uint flags, IntPtr layout);
+
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int GetClassName(IntPtr window, StringBuilder className, int maxCount);
 

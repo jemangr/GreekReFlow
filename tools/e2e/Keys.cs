@@ -43,7 +43,7 @@ public static class E2E
     }
 
     /// <summary>
-    /// Presses the keys a US keyboard would need for each character. \b Backspace, \n Enter, § Shift twice,
+    /// Presses the keys a US keyboard would need for each character. \b Backspace, \n Enter, \t Tab, § Shift twice,
     /// ¤ Alt+Shift twice (Alt held while Shift is tapped twice, as when switching keyboards).
     /// </summary>
     public static void Type(string keys)
@@ -54,6 +54,7 @@ public static class E2E
             if (c == '§') { Key(0xA0, false); Key(0xA0, true); Thread.Sleep(60); Key(0xA0, false); Key(0xA0, true); Thread.Sleep(200); continue; }
             if (c == '\b') { Tap(0x08, false); continue; }
             if (c == '\n') { Tap(0x0D, false); continue; }
+            if (c == '\t') { Tap(0x09, false); continue; }
             if (c == ' ') { Tap(0x20, false); continue; }
             if (c >= 'a' && c <= 'z') { Tap((ushort)char.ToUpperInvariant(c), false); continue; }
             if (c >= 'A' && c <= 'Z') { Tap((ushort)c, true); continue; }
