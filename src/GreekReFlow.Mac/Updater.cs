@@ -13,16 +13,16 @@ using GreekFlow.Core.Updates;
 namespace GreekFlow.Mac
 {
     /// <summary>
-    /// Updates from the project's GitHub releases, as on Windows: the release's GreekReFlow-X.Y.Z-mac-arm64.zip (or
-    /// -mac-x64), checked against its SHA256SUMS.txt (and the signature of that, see <see cref="ReleaseSignature"/>), replaces GreekReFlow.app, and the new version opens.
+    /// Updates from the branch "downloads" of the project, as on Windows: the zip that its latest.json gives for mac-arm64
+    /// (or mac-x64), checked against its SHA256SUMS.txt (and the signature of that, see <see cref="ReleaseSignature"/>), replaces GreekReFlow.app, and the new version opens.
     /// </summary>
     internal static class Updater
     {
-        public const string Repository = "Joji228/GreekReFlow";
+        public const string Repository = "jemangr/GreekReFlow";
         public const string ProjectUrl = "https://github.com/" + Repository;
-        public const string ReleasesUrl = ProjectUrl + "/releases/latest";
-        private const string LatestApiUrl = $"https://api.github.com/repos/{Repository}/releases/latest";
-        private const string DownloadPrefix = ProjectUrl + "/releases/download/";
+        public const string ReleasesUrl = ProjectUrl + "/tree/downloads";
+        private const string LatestUrl = $"https://raw.githubusercontent.com/{Repository}/downloads/latest.json";
+        private const string DownloadPrefix = ProjectUrl + "/raw/downloads/";
 
         /// <summary>Started by the previous version after an update.</summary>
         public const string UpdatedArgument = "--updated";
@@ -47,8 +47,7 @@ namespace GreekFlow.Mac
         public static async Task<ReleaseInfo?> CheckAsync()
         {
             using HttpClient client = NewClient(TimeSpan.FromSeconds(20));
-            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, LatestApiUrl);
-            request.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, LatestUrl);
             using HttpResponseMessage response = await client.SendAsync(request).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.NotFound) return null; // nothing released yet
             response.EnsureSuccessStatusCode();
