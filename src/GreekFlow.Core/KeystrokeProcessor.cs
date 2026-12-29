@@ -62,6 +62,10 @@ namespace GreekFlow.Core
     /// Passwords: a lone word that ends with Tab in a box just entered may be a user name or a password, and stays as typed.
     /// While <see cref="MaybePasswordBox"/> is set, so does one that ends with Enter, and nothing changes before a Space.
     /// </para>
+    /// <para>
+    /// "tis" is τις or της, and only the word after it tells for sure: with a <see cref="Context"/>, it is chosen by the word
+    /// before, and changed along with the next word if that says otherwise ("tis polis": τις, then της πόλης).
+    /// </para>
     /// </remarks>
     public sealed class KeystrokeProcessor
     {
@@ -88,7 +92,14 @@ namespace GreekFlow.Core
         private bool _inAddress;   // from here to the next space nothing is changed
         private bool _freshBox = true; // no Space typed yet in this box: a password has none
 
-        public KeystrokeProcessor(GreeklishConverter converter) : this(converter.Convert) { }
+        // The word before the current one, if only a space is between them: in Greek, or "" if it isn't.
+        private string _before = "";
+        // That word can still change with the next one: as typed, as it is on screen, and the word before it.
+        private (string Typed, string Shown, string Before)? _open;
+        private (string Output, string Boundary)? _converted; // what the word that just ended became
+        private bool _retyping; // Backspace went back into a finished word: the next one is meant as it is spelled
+
+        public KeystrokeProcessor(GreeklishConverter converter) : this(converter.Convert) => Context = new WordContext();
 
         public KeystrokeProcessor(Func<string, Conversion?> convert)
         {
@@ -103,6 +114,9 @@ namespace GreekFlow.Core
 
         /// <summary>Backspace twice right after a conversion puts back what was typed (see the remarks). Off: Backspace only deletes.</summary>
         public bool UndoAndKeepWords { get; set; } = true;
+
+        /// <summary>Chooses between words typed the same by the words around them; null: always the more common one.</summary>
+        public WordContext? Context { get; set; }
 
         /// <summary>
         /// Set while it isn't known whether the box is for a password. Off (the default): the system told, and keys for
@@ -123,6 +137,12 @@ namespace GreekFlow.Core
             "www", "http", "https", "ftp", "mailto",
         };
 
+        /// <summary>English abbreviations up to their last dot, which decides: "e.g." but "p.x." is π.χ. and "p.m." π.μ.</summary>
+        private static readonly HashSet<string> DottedEnglish = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "e.g", "i.e", "u.s", "u.k", "a.k.a", "p.s", "n.b", "r.i.p", "ph.d", "v.i.p", "o.k",
+        };
+
         /// <summary>Short words cut before an apostrophe: "s'agapw" → σ'αγαπώ, "m'aresei" → μ'αρέσει.</summary>
         private static readonly Dictionary<string, string> Elisions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -139,7 +159,15 @@ namespace GreekFlow.Core
             _undo = null;
             _keepCurrentWord = false;
             ClearPart();
+            ForgetContext();
             _freshBox = true;
+        }
+
+        private void ForgetContext()
+        {
+            _before = "";
+            _open = null;
+            _retyping = false;
         }
 
         private void ClearPart()
@@ -193,6 +221,11 @@ namespace GreekFlow.Core
 
         private KeyAction Backspace()
         {
+            if (_word.Length == 0)
+            {
+                ForgetContext();
+                _retyping = true;
+            }
             if (UndoAndKeepWords && _undo is var (typed, output, boundary))
             {
                 if (boundary.Length > 0)
@@ -238,9 +271,16 @@ namespace GreekFlow.Core
             if (key.Type == KeyType.Space) _freshBox = false;
             else if (tab || (key.Type == KeyType.Enter && MaybePasswordBox)) _freshBox = true; // on to the next box, or a password prompt
 
+            (string Typed, string Shown, string Before)? open = _open;
+            string before = _before;
+            bool retyping = _retyping;
+            ForgetContext();
+
             KeyAction action = EndWord(key, typed, keep, fresh, tab);
             if (partEnds) ClearPart();
-            return action;
+            if (Context == null || _converted is not var (output, boundary)) return action;
+            _converted = null;
+            return InContext(key, action, typed, output, boundary, open, before, retyping);
         }
 
         private KeyAction EndWord(KeyPress key, string typed, bool keep, bool fresh, bool tab)
@@ -288,9 +328,46 @@ namespace GreekFlow.Core
                 _ => key.Char == '\0' ? "\u0001" : key.Char == '?' && GreekQuestionMark ? ";" : key.Char.ToString(),
             };
             Follow(typed, output, key.Char, boundary);
+            _converted = (output, boundary);
             // After Enter the text may already have been sent (chat apps), so undo only after space or punctuation.
             if (key.Type != KeyType.Enter) _undo = (typed, output, boundary);
             return new KeyAction(true, typed.Length, output + (replay ? "" : boundary), key.Type == KeyType.Enter, replay);
+        }
+
+        /// <summary>The word was just converted: chooses it by its neighbours, and the word before it by this one.</summary>
+        private KeyAction InContext(KeyPress key, KeyAction action, string typed, string output, string boundary,
+            (string Typed, string Shown, string Before)? open, string before, bool retyping)
+        {
+            string text = action.Text;
+            int erase = action.Backspaces;
+            if (!retyping && Context!.Choose(typed, before, key.Type == KeyType.Space ? null : "") is string chosen)
+            {
+                chosen = GreekText.ApplyCasing(typed, chosen);
+                if (key.Type == KeyType.Space) _open = (typed, chosen, before);
+                if (chosen != output)
+                {
+                    text = chosen + text[output.Length..];
+                    ReplaceShown(output, chosen, boundary);
+                    if (_undo != null) _undo = (typed, chosen, boundary);
+                    output = chosen;
+                }
+            }
+            Context!.Follow(typed, output);
+
+            if (open is var (openTyped, openShown, openBefore) && Context.Choose(openTyped, openBefore, output) is string settled
+                && GreekText.ApplyCasing(openTyped, settled) is string now && now != openShown)
+            {
+                text = now + " " + text;
+                erase += openShown.Length + 1;
+            }
+            if (key.Type == KeyType.Space) _before = output;
+            return action with { Backspaces = erase, Text = text };
+        }
+
+        private void ReplaceShown(string output, string chosen, string boundary)
+        {
+            int at = _shownPart.Length - boundary.Length - output.Length;
+            if (at >= 0) _shownPart.Remove(at, output.Length).Insert(at, chosen);
         }
 
         private static string? Elided(string typed, char next) =>
@@ -299,7 +376,10 @@ namespace GreekFlow.Core
         /// <summary>Whether this key, after this word, shows that what is typed is an address or a path.</summary>
         private bool IsAddress(string word, char key, Conversion? conversion)
         {
-            if (_typedPart.Length > 0 && _typedPart[^1] == '.' && AddressEnds.Contains(word)) return true;
+            if (_typedPart.Length > 0 && _typedPart[^1] == '.' && (AddressEnds.Contains(word) || DottedEnglish.Contains(_typedPart + word))) return true;
+            // An option of a command: "-m", "-la", "--force". But "-nai" and "- nai" are lines of a dialogue.
+            if (word.Length > 0 && (_typedPart.ToString() == "--" || (_typedPart.ToString() == "-"
+                && (word.Length == 1 || conversion is { Source: ConversionSource.Transliteration })))) return true;
             return key switch
             {
                 '@' or '\\' or '_' => true,

@@ -255,6 +255,15 @@ namespace GreekFlow.Core
             "weekend", "booking", "airbnb", "uber", "wolt", "efood", "ikea", "lidl", "zara", "fifa", "top",
         };
 
+        /// <summary>What may follow a number without a space: "3h", "10km", "2nd".</summary>
+        public static readonly HashSet<string> Units = new HashSet<string>
+        {
+            "h", "hr", "hrs", "m", "min", "mins", "s", "sec", "secs", "ms", "d", "am", "pm",
+            "g", "gr", "kg", "mg", "l", "ml", "km", "cm", "mm", "kmh", "x", "p", "k",
+            "kb", "mb", "gb", "tb", "mbps", "gbps", "hz", "khz", "mhz", "ghz", "fps", "px", "v", "w", "kw", "kwh", "mah",
+            "st", "nd", "rd", "th",
+        };
+
         public static bool IsCommonGreekShortWord(string word)
         {
             return word.ToLowerInvariant() switch

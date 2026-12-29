@@ -254,7 +254,10 @@ namespace GreekFlow.Core.Layouts
             // Ended by a symbol before any Space ("kalhm;era!2"): perhaps the start of a password. It waits, and is
             // fixed along with the next word once a Space shows this is text ("kal;hspera, ti k;aneiw").
             bool maybePasswordStart = fresh && boundary.Type == LayoutKeyType.Key && separator != "'";
-            bool keep = _keepWord || inAddress || Address(separator) || maybePassword;
+            // An option of a command: "ls -la", "git commit -m". After Greek ("τι κάνεις -kala") it is a dash in a text.
+            bool option = typedIn == KeyboardLanguage.English && _keys.Count <= 3 && _history.Count > 0
+                && _history[^1] is { Language: KeyboardLanguage.English, Separator: " -" };
+            bool keep = _keepWord || inAddress || Address(separator) || maybePassword || option;
             bool invalid = _wordInvalid;
             _keys.Clear();
             _keepWord = false;

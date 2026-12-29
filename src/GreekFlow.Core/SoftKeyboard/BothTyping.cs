@@ -149,6 +149,8 @@ namespace GreekFlow.Core.SoftKeyboard
             string plain = Plain(other);
             if (Plain(conversion.Text) == plain)
             {
+                // "ton" by the keys is τον, whatever the words around it say.
+                if (_habit < 0 && WordContext.Covers(word)) return true;
                 // They agree, but some letters are typed one way only: "kaneiw" by the keys, "kaneis" in Greeklish.
                 if (word.Length == plain.Length) Lean(word.EndsWith('s') ? 1 : word.Where((typed, i) => IsKeyOnly(typed, plain[i])).Any() ? -1 : 0);
                 return false;

@@ -56,6 +56,27 @@ public class ProtectionTests : IClassFixture<ConverterFixture>
     public void AddressesStayAsTyped(string typed) => Assert.Equal(typed, Type(typed));
 
     [Theory]
+    [InlineData("e.g. nai ", "e.g. ναι ")]
+    [InlineData("i.e. nai ", "i.e. ναι ")]
+    [InlineData("u.s.a. ", "u.s.a. ")]
+    [InlineData("p.x. nai ", "π.χ. ναι ")]
+    [InlineData("se 3h ", "σε 3h ")]
+    [InlineData("8elw 10km ", "θέλω 10km ")]
+    [InlineData("8a ", "θα ")]
+    [InlineData("git commit -m ", "git commit -m ")]
+    [InlineData("ls -la ", "ls -la ")]
+    [InlineData("-nai ", "-ναι ")]
+    [InlineData("- nai ", "- ναι ")]
+    public void AbbreviationsMeasuresAndOptionsStayAsTyped(string typed, string expected) => Assert.Equal(expected, Type(typed));
+
+    [Fact]
+    public void KeptWordsWithDigitsAreNotWrittenDown()
+    {
+        Assert.True(UserListFile.MayStore("nai"));
+        Assert.False(UserListFile.MayStore("8elw"));
+    }
+
+    [Theory]
     [InlineData("Kalimera123 ")]
     [InlineData("giannis85 ")]
     [InlineData("Xk9mPq2 ")]

@@ -199,7 +199,8 @@ namespace GreekFlow.Core.SoftKeyboard
             if (work == null) return null;
             string fixedText = work[..^1];
             int same = CommonPrefix(text, fixedText);
-            _early = (text[start..], fixedText[Math.Min(start, fixedText.Length)..]);
+            // The word before may have changed too, and its length with it ("i nixtes": η, then οι νύχτες).
+            _early = (text[start..], fixedText[(same < start ? WordStart(fixedText, fixedText.Length) : Math.Min(start, fixedText.Length))..]);
             return Finish(text, fixedText, _seen, same);
         }
 

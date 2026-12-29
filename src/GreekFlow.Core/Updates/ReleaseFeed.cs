@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 namespace GreekFlow.Core.Updates
 {
     /// <summary>A newer release: its version, what changed, its page and its two files.</summary>
-    public sealed record ReleaseInfo(Version Version, string Notes, string PageUrl, string ZipUrl, string ChecksumsUrl);
+    public sealed record ReleaseInfo(Version Version, string Notes, string PageUrl, string ZipUrl, string ChecksumsUrl, string? SignatureUrl = null);
 
     /// <summary>
     /// Reads GitHub's description of a release and decides whether it is an update to offer. Only official,
@@ -21,6 +21,7 @@ namespace GreekFlow.Core.Updates
         /// <summary>The zip with a fixed name, which 1.3.2 and earlier look for: every release keeps it for them.</summary>
         public const string ZipName = "GreekReFlow-win-x64.zip";
         public const string ChecksumsName = "SHA256SUMS.txt";
+        public const string SignatureName = ChecksumsName + ".sig";
 
         /// <summary>The zip people download, named with its version: GreekReFlow-1.3.3-win-x64.zip.</summary>
         public static string VersionedZipName(Version version) => $"GreekReFlow-{version.Major}.{version.Minor}.{Math.Max(version.Build, 0)}-win-x64.zip";
@@ -34,8 +35,12 @@ namespace GreekFlow.Core.Updates
         /// <param name="release">One release, as GitHub's API gives it (…/releases/latest).</param>
         /// <param name="current">The version running now.</param>
         /// <param name="downloadPrefix">Where the project's own release files are, e.g. https://github.com/owner/repo/releases/download/.</param>
+        /// <param name="signed">
+        /// Only a signed release: until its signature is there it isn't offered. Its zip must be the one named with its
+        /// version, or an old signed release could be passed off as a new one.
+        /// </param>
         /// <returns>The release, if it is a stable one newer than <paramref name="current"/> with both files; otherwise null.</returns>
-        public static ReleaseInfo? Read(JsonElement release, Version current, string downloadPrefix)
+        public static ReleaseInfo? Read(JsonElement release, Version current, string downloadPrefix, bool signed = false)
         {
             if (release.ValueKind != JsonValueKind.Object) return null;
             if (Flag(release, "draft") || Flag(release, "prerelease")) return null;
@@ -46,7 +51,7 @@ namespace GreekFlow.Core.Updates
             Version version = new Version(int.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value), int.Parse(match.Groups[3].Value));
             if (version <= Normalize(current)) return null;
 
-            string? zip = null, versionedZip = null, checksums = null;
+            string? zip = null, versionedZip = null, checksums = null, signature = null;
             string versionedName = VersionedZipName(version);
             if (release.TryGetProperty("assets", out JsonElement assets) && assets.ValueKind == JsonValueKind.Array)
             {
@@ -59,13 +64,14 @@ namespace GreekFlow.Core.Updates
                     if (name == ZipName) zip = url;
                     else if (name == versionedName) versionedZip = url;
                     else if (name == ChecksumsName) checksums = url;
+                    else if (name == SignatureName) signature = url;
                 }
             }
 
             // Right after a release is published its files are still being built: offer it later.
-            zip = versionedZip ?? zip;
-            if (zip == null || checksums == null) return null;
-            return new ReleaseInfo(version, CleanNotes(NewSince(Text(release, "body") ?? "", current)), Text(release, "html_url") ?? "", zip, checksums);
+            zip = signed ? versionedZip : versionedZip ?? zip;
+            if (zip == null || checksums == null || (signed && signature == null)) return null;
+            return new ReleaseInfo(version, CleanNotes(NewSince(Text(release, "body") ?? "", current)), Text(release, "html_url") ?? "", zip, checksums, signature);
         }
 
         /// <summary>

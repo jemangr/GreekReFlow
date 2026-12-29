@@ -63,7 +63,7 @@ namespace GreekFlow.Core.SoftKeyboard
                 ' ' => new KeyPress(KeyType.Space, ' '),
                 '\n' => new KeyPress(KeyType.Enter),
                 '.' or ',' or ';' or ':' or '?' or '!' => new KeyPress(KeyType.Punctuation, c),
-                _ => new KeyPress(KeyType.WordEnd, c is '\'' or '’' ? '\'' : '\0'),
+                _ => new KeyPress(KeyType.WordEnd, c == '’' ? '\'' : char.IsWhiteSpace(c) ? '\0' : c),
             });
             if (!action.Swallow) return null;
             string insert = action.Text + (action.ReplayKey ? c : "") + (action.PressEnter ? "\n" : "");
