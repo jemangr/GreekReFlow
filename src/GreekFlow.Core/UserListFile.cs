@@ -24,6 +24,12 @@ namespace GreekFlow.Core
             "# Code\n" +
             "# KeePassXC\n";
 
+        /// <summary>
+        /// Whether a word to keep as typed may be written to the file. One with digits may be part of a password or a
+        /// code: it is only remembered until the app closes.
+        /// </summary>
+        public static bool MayStore(string word) => !word.Any(char.IsDigit);
+
         public static IEnumerable<string> Read(string path)
         {
             if (!File.Exists(path)) yield break;

@@ -391,6 +391,7 @@ Say ("PERF Greeklish: start took {0:N0} ms until idle, {1:N0} ms CPU" -f $script
 Say "PERF Greeklish: after start: $(Memory $gf)"
 Check $pad 'Greeklish' $EN 'kalimera sas, sas stelnw thn prosfora ' 'καλημέρα σας, σας στέλνω την προσφορά ' '0409'
 Check $pad 'Greeklish 2' $EN 'steile mou to arxeio mexri avrio. ' 'στείλε μου το αρχείο μέχρι αύριο. ' '0409'
+Check $pad 'Greeklish: της or τις by the next word' $EN 'tis polis kai tis gynaikes ' 'της πόλης και τις γυναίκες ' '0409'
 Check $pad 'Greeklish: one word and Enter' $EN "nai`n" "ναι`r`n" '0409'
 Check $pad 'Greeklish: e-mail left alone' $EN 'giorgos.papas@mail.gr nai ' 'giorgos.papas@mail.gr ναι ' '0409'
 Check $pad 'Greeklish: site and codes left alone' $EN 'skroutz.gr giannis85 nai ' 'skroutz.gr giannis85 ναι ' '0409'
@@ -483,13 +484,18 @@ if (Test-Path $debugExe) {
     $exeHash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
     $sums = "{0} *GreekReFlow-$ver-win-x64.zip`n{1} *GreekReFlow-$ver.exe`n{2} *GreekReFlow-win-x64.zip`n{1} *GreekReFlow.exe`n" -f (Get-FileHash $versionedZip -Algorithm SHA256).Hash.ToLower(), $exeHash, (Get-FileHash $newZip -Algorithm SHA256).Hash.ToLower()
     [IO.File]::WriteAllText((Join-Path $feed 'SHA256SUMS.txt'), $sums)
+    # Signed with a key made here, which the Debug build is told to ask for in the first update below.
+    $signingKey = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+    $signature = $signingKey.SignData([Text.Encoding]::UTF8.GetBytes($sums), [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.DSASignatureFormat]::Rfc3279DerSequence)
+    [IO.File]::WriteAllText((Join-Path $feed 'SHA256SUMS.txt.sig'), [Convert]::ToBase64String($signature))
     $release = @{
         tag_name = $tag; draft = $false; prerelease = $false; html_url = 'http://127.0.0.1:8124/'
         body = "### What's new in $tag`n`n- **A test release** made by the end-to-end test.`n`n### SHA-256`n``````n$sums``````"
         assets = @(
             @{ name = "GreekReFlow-$ver-win-x64.zip"; browser_download_url = "http://127.0.0.1:8124/GreekReFlow-$ver-win-x64.zip" },
             @{ name = 'GreekReFlow-win-x64.zip'; browser_download_url = 'http://127.0.0.1:8124/GreekReFlow-win-x64.zip' },
-            @{ name = 'SHA256SUMS.txt'; browser_download_url = 'http://127.0.0.1:8124/SHA256SUMS.txt' })
+            @{ name = 'SHA256SUMS.txt'; browser_download_url = 'http://127.0.0.1:8124/SHA256SUMS.txt' },
+            @{ name = 'SHA256SUMS.txt.sig'; browser_download_url = 'http://127.0.0.1:8124/SHA256SUMS.txt.sig' })
     }
     [IO.File]::WriteAllText((Join-Path $feed 'latest.json'), ($release | ConvertTo-Json -Depth 4))
     $server = Start-Process python -ArgumentList '-m', 'http.server', '8124', '--bind', '127.0.0.1', '--directory', $feed -PassThru -WindowStyle Hidden
@@ -504,7 +510,9 @@ if (Test-Path $debugExe) {
     Set-ItemProperty 'HKCU:\Software\GreekReFlow' CheckForUpdates 1 -Type DWord
     Remove-ItemProperty -ErrorAction SilentlyContinue 'HKCU:\Software\GreekReFlow' LastUpdateCheck, SkippedVersion
     $env:GREEKREFLOW_TEST_FEED = 'http://127.0.0.1:8124/latest.json'
+    $env:GREEKREFLOW_TEST_KEY = [Convert]::ToBase64String($signingKey.ExportSubjectPublicKeyInfo())
     $old = Start-Process $oldExe -PassThru
+    $env:GREEKREFLOW_TEST_KEY = $null
     $env:GREEKREFLOW_TEST_FEED = $null
 
     # Someone is typing in Notepad when the update window comes up by itself (half a minute after start).
@@ -547,7 +555,7 @@ if (Test-Path $debugExe) {
     $running = @(Get-Process GreekReFlow -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $oldExe })
     $ok = $shown -and $updatedTo -eq (Get-Item $exe).VersionInfo.FileVersion -and $running.Count -eq 1
     if ($ok) { $script:passed++ } else { $script:failed++ }
-    Say ("{0} Update from {1} to a test release {2}: window shown {3}, exe now {4}, new version running {5}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })),
+    Say ("{0} Update from {1} to a signed test release {2}: window shown {3}, exe now {4}, new version running {5}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })),
         $oldVersion, $tag, $shown, $updatedTo, ($running.Count -eq 1))
     Get-Process GreekReFlow -ErrorAction SilentlyContinue | Stop-Process -Force
 

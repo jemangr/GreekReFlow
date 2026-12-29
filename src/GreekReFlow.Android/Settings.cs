@@ -66,7 +66,10 @@ namespace GreekFlow.Droid
             }
         }
 
-        public static void KeepWord(string word) => UserListFile.Append(KeptWordsPath, word, L.KeptWordsHeader);
+        public static void KeepWord(string word)
+        {
+            if (UserListFile.MayStore(word)) UserListFile.Append(KeptWordsPath, word, L.KeptWordsHeader);
+        }
 
         private static void Put(string name, bool value)
         {
