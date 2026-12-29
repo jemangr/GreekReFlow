@@ -86,6 +86,23 @@ public class ReleaseFeedTests
     }
 
     [Theory]
+    [InlineData("1.3.3.0", true)]
+    [InlineData("1.3.4.0", false)]
+    public void TheDownloadsBranchIsReadLikeARelease(string current, bool offered)
+    {
+        // latest.json, as tools/downloads/prepare.py writes it: the names say the version, the files keep theirs.
+        const string prefix = "https://github.com/jemangr/GreekReFlow/raw/downloads/";
+        using JsonDocument document = JsonDocument.Parse($$"""
+            {"tag_name": "v1.3.4", "draft": false, "prerelease": false, "html_url": "https://github.com/jemangr/GreekReFlow#readme",
+             "body": "### Τι νέο στην 1.3.4\n- Κάτι.", "assets": [
+              {"name": "GreekReFlow-1.3.4-win-x64.zip", "browser_download_url": "{{prefix}}GreekReFlow-Windows.zip"},
+              {"name": "SHA256SUMS.txt", "browser_download_url": "{{prefix}}SHA256SUMS.txt"}]}
+            """);
+        ReleaseInfo? release = ReleaseFeed.Read(document.RootElement, new Version(current), prefix);
+        Assert.Equal(offered ? prefix + "GreekReFlow-Windows.zip" : null, release?.ZipUrl);
+    }
+
+    [Theory]
     [InlineData("GreekReFlow-1.3.3.exe", true)]
     [InlineData("greekreflow-10.0.12.EXE", true)]
     [InlineData("GreekReFlow.exe", false)]

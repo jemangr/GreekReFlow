@@ -2,7 +2,7 @@ GreekReFlow — γράψατε με το πληκτρολόγιο στη λάθ�
 =========================================================================
 
 ΕΚΚΙΝΗΣΗ
-  Διπλό κλικ στο GreekReFlow-<έκδοση>.exe (π.χ. GreekReFlow-1.3.3.exe).
+  Διπλό κλικ στο GreekReFlow.exe.
   Αυτό ήταν: χωρίς εγκατάσταση, χωρίς λογαριασμό.
   Την πρώτη φορά ανοίγει ένας σύντομος οδηγός (ελληνικά ή αγγλικά). Μετά
   το GreekReFlow μένει κάτω δεξιά, ως μπλε α (ίσως κάτω από το βελάκι ^).
@@ -43,5 +43,6 @@ GreekReFlow — γράψατε με το πληκτρολόγιο στη λάθ�
   Κλικ στο α → Απεγκατάσταση… → Ναι. Κλείνει και σβήνει τις ρυθμίσεις, τις
   λίστες σας, την εκκίνηση με τα Windows και το ίδιο το πρόγραμμα.
 
-Κώδικας και άδεια (GPLv3): https://github.com/Joji228/GreekReFlow
-Βασίζεται στο GreekFlow του Efstathios Tsasakos: https://github.com/Tsasa2002/GreekFlow
+Κώδικας και άδεια (GPLv3): https://github.com/jemangr/GreekReFlow
+Βασίζεται στο GreekReFlow του Joji228: https://github.com/Joji228/GreekReFlow
+και στο GreekFlow του Efstathios Tsasakos: https://github.com/Tsasa2002/GreekFlow
