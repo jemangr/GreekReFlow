@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Joji228/GreekReFlow/releases/download/v1.3.3/GreekReFlow-1.3.3-win-x64.zip"><img src="https://img.shields.io/badge/%CE%9B%CE%97%CE%A8%CE%97%20%CE%93%CE%99%CE%91%20WINDOWS-v1.3.3-2563eb?style=for-the-badge&logo=windows&logoColor=white" alt="Λήψη του GreekReFlow 1.3.3 για Windows"></a>
+  <a href="https://github.com/jemangr/GreekReFlow/raw/downloads/GreekReFlow-Windows.zip"><img src="https://img.shields.io/badge/%CE%9B%CE%97%CE%A8%CE%97%20%CE%93%CE%99%CE%91-WINDOWS-2563eb?style=for-the-badge&logo=windows&logoColor=white" alt="Λήψη του GreekReFlow για Windows"></a>
+  <a href="https://github.com/jemangr/GreekReFlow/raw/downloads/GreekReFlow-Mac-Apple.zip"><img src="https://img.shields.io/badge/%CE%9B%CE%97%CE%A8%CE%97%20%CE%93%CE%99%CE%91-MAC-111827?style=for-the-badge&logo=apple&logoColor=white" alt="Λήψη του GreekReFlow για Mac"></a>
   <a href="https://github.com/jemangr/GreekReFlow/raw/downloads/GreekReFlow.apk"><img src="https://img.shields.io/badge/%CE%9B%CE%97%CE%A8%CE%97%20%CE%93%CE%99%CE%91-ANDROID-16a34a?style=for-the-badge&logo=android&logoColor=white" alt="Λήψη του GreekReFlow για Android"></a>
 </p>
 
@@ -21,10 +22,18 @@
 ## Λήψη για PC
 
 1. Πατήστε **Λήψη για Windows** πιο πάνω.
-2. Αποσυμπιέστε το zip και ανοίξτε το **GreekReFlow-1.3.3.exe** (το όνομα λέει την έκδοση). Χωρίς εγκατάσταση, χωρίς λογαριασμό.
+2. Αποσυμπιέστε το zip και ανοίξτε το **GreekReFlow.exe**. Κατεβαίνει πάντα η τελευταία έκδοση. Χωρίς εγκατάσταση, χωρίς λογαριασμό.
 3. Ένας σύντομος οδηγός σας ρωτά τι θέλετε. Μετά μένει στη γωνία της γραμμής εργασιών, ως **α**.
 
 <sub>Αν τα Windows πουν «άγνωστος εκδότης» (το αρχείο δεν έχει ψηφιακή υπογραφή): <b>Περισσότερες πληροφορίες → Εκτέλεση οπωσδήποτε</b>.</sub>
+
+## Λήψη για Mac
+
+1. Πατήστε **Λήψη για Mac** πιο πάνω (macOS 13 και νεότερο, Mac με επεξεργαστή Apple). Για Mac με επεξεργαστή Intel: [λήψη για Intel](https://github.com/jemangr/GreekReFlow/raw/downloads/GreekReFlow-Mac-Intel.zip). Κατεβαίνει πάντα η τελευταία έκδοση.
+2. Αποσυμπιέστε και μεταφέρετε το **GreekReFlow.app** στις Εφαρμογές. Δεν έχει υπογραφή Apple: αν το Mac δεν το ανοίξει, πηγαίνετε στις **Ρυθμίσεις συστήματος → Απόρρητο και ασφάλεια** και πατήστε **Άνοιγμα ούτως ή άλλως**.
+3. Στο ίδιο σημείο δώστε άδεια στην **Προσβασιμότητα** και στην **Παρακολούθηση εισόδου**. Μετά από κάθε νέα έκδοση, αφαιρέστε εκεί την παλιά εγγραφή με το − και προσθέστε τη νέα με το +.
+
+<sub>Κώδικας για Mac: branch [mac](https://github.com/jemangr/GreekReFlow/tree/mac).</sub>
 
 ## Λήψη για Android
 

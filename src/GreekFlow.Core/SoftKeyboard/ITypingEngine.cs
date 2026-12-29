@@ -30,5 +30,8 @@ namespace GreekFlow.Core.SoftKeyboard
 
         /// <summary>A Backspace that has already deleted its character. The fix is what remains to be done.</summary>
         Fix? Backspace();
+
+        /// <summary>A word starts right after this text (as it is on screen).</summary>
+        void GoOnAfter(ReadOnlySpan<char> text) { }
     }
 }
