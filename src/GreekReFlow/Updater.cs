@@ -19,8 +19,9 @@ using GreekFlow.Core.Updates;
 namespace GreekFlow
 {
     /// <summary>
-    /// Finds and installs new versions from the project's GitHub releases.
-    /// The check is one plain request for public release information: nothing about the user is sent.
+    /// Finds and installs new versions from the branch "downloads" of the project, where the download buttons get them too.
+    /// Its latest.json has the form of GitHub's description of a release (made by tools/downloads/prepare.py).
+    /// The check is one plain request for this public file: nothing about the user is sent.
     /// An update is downloaded, checked against the release's SHA-256 checksums (and their signature, see
     /// <see cref="ReleaseSignature"/>), and swapped in for
     /// this exe, wherever it is, so a portable copy stays portable. An exe named with its version
@@ -28,9 +29,9 @@ namespace GreekFlow
     /// </summary>
     internal static class Updater
     {
-        public const string Repository = "Joji228/GreekReFlow";
+        public const string Repository = "jemangr/GreekReFlow";
         public const string ProjectUrl = "https://github.com/" + Repository;
-        public const string ReleasesUrl = ProjectUrl + "/releases/latest";
+        public const string ReleasesUrl = ProjectUrl + "/tree/downloads";
         private const string ExeName = "GreekReFlow.exe";
 
         /// <summary>Passed to the new copy after an update: it waits for the old one to close.</summary>
@@ -44,9 +45,9 @@ namespace GreekFlow
         /// <summary>Where the update was put: this exe's path, or the new version's name next to it.</summary>
         private static string _installedPath = "";
 
-        /// <summary>Where GitHub describes the newest stable release (drafts and pre-releases are never "latest").</summary>
-        private const string LatestApiUrl = $"https://api.github.com/repos/{Repository}/releases/latest";
-        private const string DownloadPrefix = ProjectUrl + "/releases/download/";
+        /// <summary>What describes the newest version, and where its files must be.</summary>
+        private const string LatestUrl = $"https://raw.githubusercontent.com/{Repository}/downloads/latest.json";
+        private const string DownloadPrefix = ProjectUrl + "/raw/downloads/";
 
         /// <returns>The newer release, or null if this is the latest one.</returns>
         /// <exception cref="Exception">GitHub couldn't be reached or gave an unexpected answer.</exception>
@@ -55,7 +56,6 @@ namespace GreekFlow
             (string url, string prefix) = Feed();
             using HttpClient client = NewClient(TimeSpan.FromSeconds(20));
             using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Accept.ParseAdd("application/vnd.github+json");
             using HttpResponseMessage response = await client.SendAsync(request).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.NotFound) return null; // nothing released yet
             response.EnsureSuccessStatusCode();
@@ -96,7 +96,7 @@ namespace GreekFlow
             if (Uri.TryCreate(test, UriKind.Absolute, out Uri? feed) && feed.IsLoopback)
                 return (feed.ToString(), feed.GetLeftPart(UriPartial.Authority) + "/");
 #endif
-            return (LatestApiUrl, DownloadPrefix);
+            return (LatestUrl, DownloadPrefix);
         }
 
         /// <summary>Downloads the update, checks it, and puts it in place of this exe. Then call <see cref="StartNewVersion"/>.</summary>
