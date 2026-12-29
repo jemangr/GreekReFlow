@@ -86,8 +86,8 @@ namespace GreekFlow.Core.Layouts
             }
 
             foreach (string word in WordLists.CoreGreekWords) lexicon._greek.TryAdd(Lower(word), 0);
-            // Swear words and slang count as fairly common, also without their accents (malakas, gamwto).
-            foreach (string word in WordLists.SlangGreek)
+            // Swear words, slang and newer words count as fairly common, also without their accents (malakas, gamwto).
+            foreach (string word in WordLists.SlangGreek.Concat(WordLists.ModernGreek))
             {
                 string lower = Lower(word);
                 if (lexicon._greek.TryAdd(lower, SlangRank) && WithoutAccents(lower) is string bare && bare != lower)
