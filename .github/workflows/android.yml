@@ -35,10 +35,12 @@ jobs:
       - run: ls -la publish publish-x64
       - uses: actions/upload-artifact@v7
         with:
+          retention-days: 7
           name: GreekReFlow-android
           path: publish/*.apk
       - uses: actions/upload-artifact@v7
         with:
+          retention-days: 7
           name: GreekReFlow-android-emulator
           path: publish-x64/*-Signed.apk
 
@@ -73,5 +75,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 7
           name: e2e-android-${{ matrix.api }}
           path: results/
