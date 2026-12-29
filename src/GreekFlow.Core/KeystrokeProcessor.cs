@@ -96,6 +96,8 @@ namespace GreekFlow.Core
         private string _before = "";
         // That word can still change with the next one: as typed, as it is on screen, and the word before it.
         private (string Typed, string Shown, string Before)? _open;
+        // The same, kept through a Reset: see GoOnAfter.
+        private (string Typed, string Shown, string Before)? _lastOpen;
         private (string Output, string Boundary)? _converted; // what the word that just ended became
         private bool _retyping; // Backspace went back into a finished word: the next one is meant as it is spelled
 
@@ -163,6 +165,19 @@ namespace GreekFlow.Core
             _freshBox = true;
         }
 
+        /// <summary>
+        /// A word starts after this text. Android apps can start their box over between two words, which resets this: if the
+        /// word before is still there as it was chosen, the next one can still change it.
+        /// </summary>
+        public void GoOnAfter(ReadOnlySpan<char> text)
+        {
+            if (_open != null || _word.Length > 0 || _lastOpen is not var (_, shown, _) || !text.EndsWith(" ")) return;
+            text = text[..^1];
+            if (!text.EndsWith(shown) || (text.Length > shown.Length && char.IsLetterOrDigit(text[^(shown.Length + 1)]))) return;
+            _open = _lastOpen;
+            _before = shown;
+        }
+
         private void ForgetContext()
         {
             _before = "";
@@ -224,6 +239,7 @@ namespace GreekFlow.Core
             if (_word.Length == 0)
             {
                 ForgetContext();
+                _lastOpen = null;
                 _retyping = true;
             }
             if (UndoAndKeepWords && _undo is var (typed, output, boundary))
@@ -275,6 +291,7 @@ namespace GreekFlow.Core
             string before = _before;
             bool retyping = _retyping;
             ForgetContext();
+            if (typed.Length > 0) _lastOpen = null;
 
             KeyAction action = EndWord(key, typed, keep, fresh, tab);
             if (partEnds) ClearPart();
@@ -343,7 +360,7 @@ namespace GreekFlow.Core
             if (!retyping && Context!.Choose(typed, before, key.Type == KeyType.Space ? null : "") is string chosen)
             {
                 chosen = GreekText.ApplyCasing(typed, chosen);
-                if (key.Type == KeyType.Space) _open = (typed, chosen, before);
+                if (key.Type == KeyType.Space) _open = _lastOpen = (typed, chosen, before);
                 if (chosen != output)
                 {
                     text = chosen + text[output.Length..];

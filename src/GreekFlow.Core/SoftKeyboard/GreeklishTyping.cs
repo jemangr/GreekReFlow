@@ -32,6 +32,11 @@ namespace GreekFlow.Core.SoftKeyboard
             _address = false;
         }
 
+        public void GoOnAfter(ReadOnlySpan<char> text)
+        {
+            if (!IsInWord && !_address) _processor.GoOnAfter(text);
+        }
+
         public Fix? Type(char c, bool accent = false)
         {
             if (char.IsAsciiLetterOrDigit(c))

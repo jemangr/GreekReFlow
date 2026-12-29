@@ -35,9 +35,40 @@ public class ContextTests : IClassFixture<ConverterFixture>
     public void TypedAgainItIsMeantAsSpelled()
     {
         // The user deletes what was chosen and types it again: no second guess.
-        SoftBox box = Box(undo: false).Type("tis polis ");
-        Assert.Equal("της πόλης ", box.Text);
-        Assert.Equal("τις πόλης ", box.Type(new string('<', box.Text.Length) + "tis polis ").Text);
+        SoftBox box = Box(undo: false).Type("nai, tis polis ");
+        Assert.Equal("ναι, της πόλης ", box.Text);
+        Assert.Equal("ναι, τις πόλης ", box.Type(new string('<', "της πόλης ".Length) + "tis polis ").Text);
+    }
+
+    [Fact]
+    public void AnEmptiedBoxStartsANewText()
+    {
+        SoftBox box = Box(undo: false).Type("Tis polis ");
+        Assert.Equal("Της πόλης ", box.Type(new string('<', box.Text.Length) + "Tis polis ").Text);
+    }
+
+    [Theory]
+    [InlineData(0)] // after "Τις "
+    [InlineData(2)] // after "Τις po"
+    public void AnAppThatStartsItsBoxOverBetweenTheWordsChangesNothing(int typed)
+    {
+        // Someone who writes η as h: "tis" is τις for them, until the next word says otherwise.
+        ITypingEngine engine = new GreeklishTyping(new KeystrokeProcessor(_converter) { UndoAndKeepWords = false }, _converter);
+        new SoftBox(engine).Type("ths kalhmera zwh ths zwh pws ");
+        string text = new SoftBox(engine).Type("Tis ").Text;
+        Assert.Equal("Τις ", text);
+        text += "polis"[..typed];
+        engine.Reset();
+        Assert.Equal("Της πόλης ", new SoftBox(engine, text).Type("polis "[typed..]).Text);
+    }
+
+    [Fact]
+    public void AnotherWordInItsPlaceIsNotChanged()
+    {
+        ITypingEngine engine = new GreeklishTyping(new KeystrokeProcessor(_converter), _converter);
+        new SoftBox(engine).Type("ths kalhmera zwh ths zwh pws Tis ");
+        engine.Reset();
+        Assert.Equal("πες τους πόλης ", new SoftBox(engine, "πες τους ").Type("polis ").Text);
     }
 
     [Fact]
